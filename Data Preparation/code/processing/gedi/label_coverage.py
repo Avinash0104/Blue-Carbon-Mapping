@@ -8,6 +8,7 @@ Writes data/raw/boundaries/sabah_districts_gaul2025.geojson   (GAUL 2025 level 2
                                                                fetched from Earth Engine only if it is missing)
        data/processed/labels/label_coverage.csv
        ../Project Context/Blue Carbon Mapping/label_coverage.png   (the notes vault, where Context.md embeds it)
+       ../Project Context/Blue Carbon Mapping/figures/label_map.png, label_cells_per_district.png   (one picture each)
 """
 import json
 from pathlib import Path
@@ -31,6 +32,8 @@ MASK = "data/raw/mask/sabah_mangrove_mask.tif"
 DIST = Path("data/raw/boundaries/sabah_districts_gaul2025.geojson")
 OUT_CSV = "data/processed/labels/label_coverage.csv"
 FIG = "../Project Context/Blue Carbon Mapping/label_coverage.png"
+FIGURES = Path("../Project Context/Blue Carbon Mapping/figures")
+TITLE = "Where the GEDI label cells are (30 m inner mask, rh98 <= 33.9 m)"
 CRS = "EPSG:32650"
 MAX_SNAP = 1000          # m: a label outside every polygon (GAUL is generalised) joins the nearest district within this
 
@@ -67,6 +70,73 @@ def mangrove_area_km2(dist):
     return out
 
 
+def outlines(dist):
+    """District borders as plain polygons. Some simplified GAUL districts are geometry collections, which have no
+    boundary of their own and would silently be missing from the map."""
+    parts = dist.explode(index_parts=False).explode(index_parts=False)
+    return parts[parts.geom_type == "Polygon"].boundary
+
+
+def draw_map(fig, ax, dist, j):
+    outlines(dist).plot(ax=ax, color=GRID, linewidth=0.6)
+    order = j.sort_values("agb_main")                      # darkest (highest) drawn last
+    sc = ax.scatter(order.x_utm, order.y_utm, c=order.agb_main, cmap=RAMP, s=2.5, vmin=60, vmax=600, linewidths=0)
+    ax.set_aspect("equal")
+    ax.set_xticks([]); ax.set_yticks([])
+    ax.set_xlabel(""); ax.set_ylabel("")
+    for s in ax.spines.values():
+        s.set_visible(False)
+    cb = fig.colorbar(sc, ax=ax, orientation="horizontal", fraction=0.04, pad=0.02, shrink=0.5, extend="max")
+    cb.set_label("Biomass, main equation (Mg/ha)", color=INK2, fontsize=9)
+    cb.outline.set_visible(False)
+    cb.ax.tick_params(labelsize=8, length=0)
+    ax.set_title("Each dot is one label cell (n = %s)" % f"{len(j):,}", loc="left", fontsize=11, color=INK)
+
+
+def draw_bars(ax, t):
+    top = t.iloc[::-1]
+    y = np.arange(len(top))
+    ax.barh(y, top.cells, height=0.62, color=BLUE)
+    for yy, n, p in zip(y, top.cells, top.share_of_labels_pct):
+        pct = "<1%" if p < 0.5 else f"{p:.0f}%"
+        ax.text(n + t.cells.max() * 0.015, yy, f"{n:,}  ({pct})", va="center", fontsize=9, color=INK)
+    ax.set_yticks(y); ax.set_yticklabels(top.district, fontsize=9)
+    ax.set_xlim(0, t.cells.max() * 1.3)
+    ax.xaxis.set_visible(False)
+    for s in ("top", "right", "bottom"):
+        ax.spines[s].set_visible(False)
+    ax.spines["left"].set_color(GRID)
+    ax.tick_params(axis="y", length=0)
+    ax.set_title("Label cells per district", loc="left", fontsize=11, color=INK)
+
+
+def figures(dist, j, t):
+    plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK, "axes.labelcolor": INK2,
+                         "xtick.color": INK2, "ytick.color": INK2})
+    fig = plt.figure(figsize=(13, 7.2), facecolor=SURFACE)
+    gs = fig.add_gridspec(1, 2, width_ratios=[1.25, 1], wspace=0.28)
+    draw_map(fig, fig.add_subplot(gs[0], facecolor=SURFACE), dist, j)
+    draw_bars(fig.add_subplot(gs[1], facecolor=SURFACE), t)
+    fig.suptitle(TITLE, x=0.06, ha="left", fontsize=13, fontweight="bold", color=INK)
+    fig.savefig(FIG, dpi=170, facecolor=SURFACE, bbox_inches="tight")
+    plt.close(fig)
+    print("wrote", FIG)
+
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    for name, size in (("label_map.png", (10, 8)), ("label_cells_per_district.png", (8, 6.4))):
+        fig, ax = plt.subplots(figsize=size, facecolor=SURFACE)
+        ax.set_facecolor(SURFACE)
+        if name == "label_map.png":
+            draw_map(fig, ax, dist, j)
+            ax.set_title(f"{TITLE}\nEach dot is one label cell (n = {len(j):,})", loc="left", fontsize=11, color=INK)
+        else:
+            draw_bars(ax, t)
+            ax.set_title("GEDI label cells per district", loc="left", fontsize=12, color=INK)
+        fig.savefig(FIGURES / name, dpi=170, facecolor=SURFACE, bbox_inches="tight", pad_inches=0.25)
+        plt.close(fig)
+        print("wrote", FIGURES / name)
+
+
 if __name__ == "__main__":
     cells = pd.read_csv(CELLS)
     dist = districts()
@@ -95,42 +165,4 @@ if __name__ == "__main__":
     zero = sorted(set(dist.district) - set(t.district))
     print("districts with no label cells:", zero)
 
-    # ---- figure ----
-    plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK, "axes.labelcolor": INK2,
-                         "xtick.color": INK2, "ytick.color": INK2})
-    fig = plt.figure(figsize=(13, 7.2), facecolor=SURFACE)
-    gs = fig.add_gridspec(1, 2, width_ratios=[1.25, 1], wspace=0.28)
-    ax = fig.add_subplot(gs[0], facecolor=SURFACE)
-    dist.boundary.plot(ax=ax, color=GRID, linewidth=0.6)
-    order = j.sort_values("agb_main")                      # darkest (highest) drawn last
-    sc = ax.scatter(order.x_utm, order.y_utm, c=order.agb_main, cmap=RAMP, s=2.5, vmin=60, vmax=600, linewidths=0)
-    ax.set_aspect("equal")
-    ax.set_xticks([]); ax.set_yticks([])
-    ax.set_xlabel(""); ax.set_ylabel("")
-    for s in ax.spines.values():
-        s.set_visible(False)
-    cb = fig.colorbar(sc, ax=ax, orientation="horizontal", fraction=0.04, pad=0.02, shrink=0.5)
-    cb.set_label("Biomass, main equation (Mg/ha)", color=INK2, fontsize=9)
-    cb.outline.set_visible(False)
-    cb.ax.tick_params(labelsize=8, length=0)
-    ax.set_title("Each dot is one label cell (n = %s)" % f"{len(j):,}", loc="left", fontsize=11, color=INK)
-
-    ax2 = fig.add_subplot(gs[1], facecolor=SURFACE)
-    top = t.iloc[::-1]
-    y = np.arange(len(top))
-    ax2.barh(y, top.cells, height=0.62, color=BLUE)
-    for yy, n, p in zip(y, top.cells, top.share_of_labels_pct):
-        pct = "<1%" if p < 0.5 else f"{p:.0f}%"
-        ax2.text(n + t.cells.max() * 0.015, yy, f"{n:,}  ({pct})", va="center", fontsize=9, color=INK)
-    ax2.set_yticks(y); ax2.set_yticklabels(top.district, fontsize=9)
-    ax2.set_xlim(0, t.cells.max() * 1.3)
-    ax2.xaxis.set_visible(False)
-    for s in ("top", "right", "bottom"):
-        ax2.spines[s].set_visible(False)
-    ax2.spines["left"].set_color(GRID)
-    ax2.tick_params(axis="y", length=0)
-    ax2.set_title("Label cells per district", loc="left", fontsize=11, color=INK)
-    fig.suptitle("Where the GEDI label cells are (30 m inner mask, rh98 <= 33.9 m)", x=0.06, ha="left",
-                 fontsize=13, fontweight="bold", color=INK)
-    fig.savefig(FIG, dpi=170, facecolor=SURFACE, bbox_inches="tight")
-    print("wrote", FIG)
+    figures(dist, j, t)

@@ -1,0 +1,22 @@
+# Settings shared by BOTH U-Nets (Project.md 4). Never give one architecture its own training settings here.
+# May be adjusted once, from the trial run, before tuning; after that it stays fixed.
+
+channels: [64, 128, 256, 512]     # shared encoder (Dong et al., 2023, Fig. 4)
+n_classes: 7                      # biomass classes (6 equal-count below the 90th percentile + 1 dense)
+
+batch: 32                         # tiles per training step
+predict_batch: 64                 # tiles per prediction step
+max_epochs: 150
+patience: 20                      # stop after this many epochs without a better stop-cell RMSE
+weight_decay: 0.0001              # AdamW
+lr_factor: 0.5                    # reduce-on-plateau: multiply the learning rate by this ...
+lr_patience: 8                    # ... after this many epochs without improvement
+huber_delta: 1.0                  # in standardised biomass units (1.0 = one training standard deviation)
+amp: true                         # mixed precision (GPU only)
+
+grid:                             # tuning: 4 settings per architecture, each architecture keeps its own best
+  lr: [0.001, 0.0003]
+  lam: [0.2, 0.5]                 # weight of the class loss
+
+tune_seed: 42
+seeds: [0, 1, 2, 3, 4]            # member k uses seeds[k] and stops on fold k

@@ -1,10 +1,13 @@
-"""One figure of the main model results, read from data/results/ and data/predictions/ (nothing is recomputed). The models
-shown are those in results_metrics.csv; axis limits and counts come from the data. Run from the Model Analysis folder,
+"""Figures of the main model results, read from data/results/ and data/predictions/ (nothing is recomputed): one overview
+with every diagram, and each diagram again as its own picture (vault folder figures/). The models shown are those in
+results_metrics.csv; axis limits and counts come from the data. Run from the Model Analysis folder,
 after evaluate.py and spatial.py evaluate (both for the same models):
 
     python evaluation/plot_results.py
 """
+import re
 import sys
+import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -18,6 +21,7 @@ import predictions as P
 
 RESULTS = P.EVAL_ROOT / "data" / "results"
 OUT = P.EVAL_ROOT.parent / "Project Context" / "Blue Carbon Mapping" / "baseline_results.png"
+FIGURES = OUT.parent / "figures"                      # one picture per diagram
 # name in the results files -> (label, colour); the colour follows the model, whichever models are shown
 STYLE = {"null": ("Null (training mean)", "#8a8a8a"), "rf": ("Random Forest", "#257de0"), "xgb": ("XGBoost", "#f47230"),
          "attunet": ("Attention U-Net", "#00b894"), "unetpp": ("UNet++", "#6a4ce2")}
@@ -121,7 +125,7 @@ def scatter(axes, models, cells, split):
         ax.set_aspect("equal")
         ax.set_xlabel("Observed (Mg/ha)", color=MUTED)
         ax.set_ylabel("Predicted (Mg/ha)", color=MUTED)
-        style(ax, f"{number}. {STYLE[m][0]}", f"Predicted vs observed, test cells.\nHighest prediction: {d.pred.max():.0f}.")
+        style(ax, f"{number}. {STYLE[m][0]}", f"Test cells.\nHighest prediction: {d.pred.max():.0f}.")
     most = max(h.get_array().max() for h in marks)
     for h in marks:                                       # one colour scale for all panels
         h.set_norm(matplotlib.colors.LogNorm(vmin=1, vmax=most))
@@ -142,11 +146,63 @@ def uncertainty(ax, models, number):
     ax.set_ylabel("Mg/ha", color=MUTED)
     ax.grid(axis="y", color=GRID)
     ax.set_axisbelow(True)
-    ax.legend(frameon=False, fontsize=8.3, loc="upper left")
+    if len(shown) > 2:                                   # many entries would cover the lines: put them under the axes
+        ax.legend(frameon=False, fontsize=8.3, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
+    else:
+        ax.legend(frameon=False, fontsize=8.3, loc="upper left")
     flat = [STYLE[m][0] for m in shown if not t[t.model == m].mae_rises_every_bin.iloc[0]]
     note = f" {', '.join(flat)}: error does not rise in every group." if flat else ""
     style(ax, f"{number}. Member spread vs error",
-          f"Spread is far smaller than the error: a relative signal, not an error bar.\n{note.strip()}")
+          f"Spread is far smaller than the error: a relative signal, not an error bar.\n{textwrap.fill(note.strip(), 80)}")
+
+
+def paired_lines():
+    """One sentence per pair of trained models: the test RMSE difference and whether it is a clear one."""
+    paired, lines = read("paired"), []
+    for r in paired[(paired.metric == "rmse") & (paired.model_a != "null") & (paired.model_b != "null")].itertuples():
+        verdict = "no clear winner" if r.ci_lo <= 0 <= r.ci_hi else "a difference on this split"
+        lines.append(f"{STYLE[r.model_a][0]} minus {STYLE[r.model_b][0]}, test RMSE: {r.diff_estimate:+.1f} "
+                     f"[{r.ci_lo:+.1f}, {r.ci_hi:+.1f}], {verdict}.")
+    return lines
+
+
+def save_alone(fig, ax, name, title=None):
+    """Save a one-diagram figure; its title loses the panel number used in the overview."""
+    title = title or re.sub(r"^\d+\. ", "", ax.get_title(loc="left"))
+    ax.set_title(title, loc="left", fontsize=12.5, fontweight="bold", color=INK, pad=34)
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIGURES / name, dpi=170, bbox_inches="tight", pad_inches=0.25, facecolor="white")
+    plt.close(fig)
+    print(f"wrote {FIGURES / name}")
+
+
+def singles(models, trained, cells, split):
+    fig, ax = plt.subplots(figsize=(9, 5.6))
+    overall(ax, models)
+    save_alone(fig, ax, "results_overall_error.png")
+
+    fig, ax = plt.subplots(figsize=(10.5, 5.6))
+    by_range(ax, models)
+    save_alone(fig, ax, "results_error_by_biomass.png")
+
+    # one scatter per model; every one uses the same axes and colour scale, so they can be compared side by side
+    keep = []
+    for m in trained:
+        fig, ax = plt.subplots(figsize=(6.4, 7.2))
+        keep.append((m, fig, ax))
+    marks = scatter([ax for _, _, ax in keep], trained, cells, split)
+    norm = marks.norm
+    for m, fig, ax in keep:
+        mark = ax.collections[0]
+        mark.set_norm(norm)
+        bar = fig.colorbar(mark, ax=ax, orientation="horizontal", fraction=0.045, pad=0.11, shrink=0.8)
+        bar.set_label("Cells per hexagon (log scale)", fontsize=8.5, color=MUTED)
+        bar.ax.tick_params(labelsize=8, colors=MUTED)
+        save_alone(fig, ax, f"results_predicted_vs_observed_{m}.png", f"{STYLE[m][0]}: predicted vs observed")
+
+    fig, ax = plt.subplots(figsize=(8, 5.6))
+    uncertainty(ax, trained, 0)
+    save_alone(fig, ax, "results_spread_vs_error.png", "Member spread vs error")
 
 
 def main():
@@ -179,15 +235,13 @@ def main():
     uncertainty(fig.add_subplot(low[len(trained)]), trained, len(trained) + 3)
 
     fig.text(0.055, 0.965, "Model results: " + ", ".join(STYLE[m][0] for m in trained), fontsize=17, fontweight="bold", color=INK)
-    lines = ["Above-ground biomass at 25 m GEDI cells, Sabah mangroves."]
-    paired = read("paired")
-    for r in paired[(paired.metric == "rmse") & (paired.model_a != "null") & (paired.model_b != "null")].itertuples():
-        verdict = "no clear winner" if r.ci_lo <= 0 <= r.ci_hi else "a difference on this split"
-        lines.append(f"{STYLE[r.model_a][0]} minus {STYLE[r.model_b][0]}, test RMSE: {r.diff_estimate:+.1f} "
-                     f"[{r.ci_lo:+.1f}, {r.ci_hi:+.1f}], {verdict}.")
-    fig.text(0.055, 0.938, "  ".join(lines), fontsize=11, color=MUTED)
+    lines = ["Above-ground biomass at 25 m GEDI cells, Sabah mangroves."] + paired_lines()
+    header = ["  ".join(lines[i:i + 2]) for i in range(0, len(lines), 2)]       # two sentences per line, so none is cut off
+    fig.text(0.055, 0.95, "\n".join(header), fontsize=11 if len(header) <= 2 else 9, color=MUTED, va="top", linespacing=1.3)
     fig.savefig(OUT, dpi=150)
+    plt.close(fig)
     print(f"wrote {OUT}")
+    singles(models, trained, cells, split)
 
 
 if __name__ == "__main__":

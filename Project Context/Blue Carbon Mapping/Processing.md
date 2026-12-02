@@ -37,7 +37,7 @@ GEDI -> filter -> biomass -> 25 m cell labels ------+
 |---|---|---|
 | Select and median | IW-mode scenes with VV and VH; median of the decibel values | `collecting/satellite/composites.py:59-73` |
 
-The code does not filter by orbit direction; it relies on only descending passes existing over Sabah (code comment).
+The code does not filter by orbit direction. **Checked 2026-11-27** in the Earth Engine catalogue with the same filters (Sabah, 2019-2023, IW, VV and VH): all **1,031 scenes are descending** (Sentinel-1A, relative orbits 3, 32 and 105), so the one-direction rule is met.
 
 ## 3. PALSAR-2 (radar, HH and HV)
 | Step | Simple explanation | Code |
@@ -105,4 +105,18 @@ Multiply pixel by weight and add all nine: **0.73**. The weights come from geome
 | Scale | `(value - mean) / standard deviation`; missing becomes 0 (the training mean) | `processing/features/normalise.py:31` |
 | Load for models | Table read and normalised for RF and XGBoost | `Model Analysis/models/train.py:83` |
 
-The planned U-Nets will use the same channels and statistics, but on image tiles: they predict every pixel and compare the weighted average of the predictions with the cell label (not built yet).
+The U-Nets use the same channels and statistics, but on image tiles (section 9). They will predict every pixel and compare the weighted average of the predictions with the cell label (code: `Model Analysis/models/unet_*.py`, `attunet/`, `unetpp/`; not trained yet).
+
+## 9. U-Net tiles (built 2026-11-27)
+Run `python code/processing/tiles/pack.py` from `Data Preparation`. Output: `Model Analysis/data/unet/package/` (2.67 GB, not in git), to upload to Kaggle.
+
+| Step | Simple explanation | Code |
+|---|---|---|
+| Layout | Tiles of 128 x 128 pixels starting every 64 pixels; data stored once as 64 x 64 blocks | `processing/tiles/geometry.py` |
+| Which tiles | A cell trains only from tiles holding its whole 3 x 3 window (weight 1 / number of such tiles) | `processing/tiles/geometry.py` |
+| Cut pixels | 21 channels per block from the raster pieces: empty = missing, then undo the scaling. Not normalised yet | `processing/tiles/pack.py` (`cut_blocks`) |
+| Labels and folds | `cells.csv` (test labels left empty), `spatial.csv` (spatial runs only), class bins and statistics from training cells | `processing/tiles/pack.py` (`build`) |
+| Stopping folds | Spatial check: each fold's training cells dealt into 5 groups of whole 10 km blocks (`data/spatial/stop_folds.csv`, fixed once) | `processing/tiles/pack.py` (`make_stop_folds`) |
+| Verify | Cell averages equal the baselines' table; every table matches its source. `verify --full` compares every block with the rasters | `processing/tiles/pack.py` (`verify`) |
+
+First build: 7,751 blocks; 5,129 training tiles and 5,429 prediction tiles; every block matched the rasters; 89 cells with a missing channel, as in the feature table; 22% of block pixels are outside the mangrove zone.
