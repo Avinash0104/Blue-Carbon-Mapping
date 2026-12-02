@@ -7,7 +7,6 @@ after evaluate.py and spatial.py evaluate (both for the same models):
 """
 import re
 import sys
-import textwrap
 from pathlib import Path
 
 import matplotlib
@@ -32,9 +31,8 @@ def read(name):
     return pd.read_csv(RESULTS / f"results_{name}.csv", keep_default_na=False, na_values=[""])    # keeps the name "null"
 
 
-def style(ax, title, subtitle):
-    ax.set_title(title, loc="left", fontsize=12.5, fontweight="bold", color=INK, pad=34)
-    ax.text(0, 1.02, subtitle, transform=ax.transAxes, fontsize=9.2, color=MUTED, va="bottom", linespacing=1.35)
+def style(ax, title):
+    ax.set_title(title, loc="left", fontsize=12.5, fontweight="bold", color=INK, pad=10)
     ax.spines[["top", "right"]].set_visible(False)
     ax.spines[["left", "bottom"]].set_color("#bbbbbb")
     ax.tick_params(colors=MUTED, labelsize=9)
@@ -48,7 +46,6 @@ def offsets(n, width=0.72):
 
 def overall(ax, models):
     test, spatial, floor = read("metrics"), read("spatial_metrics"), read("noise_floor").iloc[0]
-    same = read("spatial_vs_random").set_index("model")
     dx, _ = offsets(len(models), 0.66)
     values = []
     for x, table in enumerate([test, spatial]):
@@ -73,10 +70,7 @@ def overall(ax, models):
     ax.grid(axis="y", color=GRID)
     ax.set_axisbelow(True)
     ax.legend(frameon=False, fontsize=9, loc="upper center", ncol=len(models), bbox_to_anchor=(0.5, -0.14))
-    on_test = ", ".join(f"{STYLE[m][0]} {same.loc[m].rmse_spatial:.1f}" for m in models if m != "null")
-    style(ax, "1. Overall error (lower is better)",
-          f"Dots: estimate. Bars: 95% interval. Axis starts at {low:.0f}. The two groups use different cells.\n"
-          f"Spatial model on the same test cells: {on_test}.")
+    style(ax, "1. Overall error (lower is better)")
 
 
 def by_range(ax, models):
@@ -101,9 +95,7 @@ def by_range(ax, models):
     ax.grid(axis="y", color=GRID)
     ax.set_axisbelow(True)
     ax.legend(frameon=False, fontsize=9, loc="lower left")
-    style(ax, "2. Error by biomass level (test cells)",
-          "Above 0 = overestimate, below 0 = underestimate. Binning by observed value creates this slope for any model\n"
-          "(regression to the mean): judge each model against the grey null bars.")
+    style(ax, "2. Error by biomass level (test cells)")
 
 
 def scatter(axes, models, cells, split):
@@ -125,7 +117,7 @@ def scatter(axes, models, cells, split):
         ax.set_aspect("equal")
         ax.set_xlabel("Observed (Mg/ha)", color=MUTED)
         ax.set_ylabel("Predicted (Mg/ha)", color=MUTED)
-        style(ax, f"{number}. {STYLE[m][0]}", f"Test cells.\nHighest prediction: {d.pred.max():.0f}.")
+        style(ax, f"{number}. {STYLE[m][0]}")
     most = max(h.get_array().max() for h in marks)
     for h in marks:                                       # one colour scale for all panels
         h.set_norm(matplotlib.colors.LogNorm(vmin=1, vmax=most))
@@ -150,26 +142,13 @@ def uncertainty(ax, models, number):
         ax.legend(frameon=False, fontsize=8.3, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
     else:
         ax.legend(frameon=False, fontsize=8.3, loc="upper left")
-    flat = [STYLE[m][0] for m in shown if not t[t.model == m].mae_rises_every_bin.iloc[0]]
-    note = f" {', '.join(flat)}: error does not rise in every group." if flat else ""
-    style(ax, f"{number}. Member spread vs error",
-          f"Spread is far smaller than the error: a relative signal, not an error bar.\n{textwrap.fill(note.strip(), 80)}")
-
-
-def paired_lines():
-    """One sentence per pair of trained models: the test RMSE difference and whether it is a clear one."""
-    paired, lines = read("paired"), []
-    for r in paired[(paired.metric == "rmse") & (paired.model_a != "null") & (paired.model_b != "null")].itertuples():
-        verdict = "no clear winner" if r.ci_lo <= 0 <= r.ci_hi else "a difference on this split"
-        lines.append(f"{STYLE[r.model_a][0]} minus {STYLE[r.model_b][0]}, test RMSE: {r.diff_estimate:+.1f} "
-                     f"[{r.ci_lo:+.1f}, {r.ci_hi:+.1f}], {verdict}.")
-    return lines
+    style(ax, f"{number}. Member spread vs error")
 
 
 def save_alone(fig, ax, name, title=None):
     """Save a one-diagram figure; its title loses the panel number used in the overview."""
     title = title or re.sub(r"^\d+\. ", "", ax.get_title(loc="left"))
-    ax.set_title(title, loc="left", fontsize=12.5, fontweight="bold", color=INK, pad=34)
+    ax.set_title(title, loc="left", fontsize=12.5, fontweight="bold", color=INK, pad=10)
     FIGURES.mkdir(parents=True, exist_ok=True)
     fig.savefig(FIGURES / name, dpi=170, bbox_inches="tight", pad_inches=0.25, facecolor="white")
     plt.close(fig)
@@ -221,7 +200,7 @@ def main():
     plt.rcParams["font.family"] = ["Segoe UI", "DejaVu Sans"]
     width = max(16, 4.6 * (len(trained) + 1))
     fig = plt.figure(figsize=(width, 11.8), facecolor="white")
-    top = fig.add_gridspec(1, 2, left=0.055, right=0.985, top=0.84, bottom=0.555, wspace=0.18, width_ratios=[1, 1.25])
+    top = fig.add_gridspec(1, 2, left=0.055, right=0.985, top=0.905, bottom=0.555, wspace=0.18, width_ratios=[1, 1.25])
     low = fig.add_gridspec(1, len(trained) + 1, left=0.055, right=0.985, top=0.39, bottom=0.12, wspace=0.28)
     overall(fig.add_subplot(top[0]), models)
     by_range(fig.add_subplot(top[1]), models)
@@ -235,9 +214,6 @@ def main():
     uncertainty(fig.add_subplot(low[len(trained)]), trained, len(trained) + 3)
 
     fig.text(0.055, 0.965, "Model results: " + ", ".join(STYLE[m][0] for m in trained), fontsize=17, fontweight="bold", color=INK)
-    lines = ["Above-ground biomass at 25 m GEDI cells, Sabah mangroves."] + paired_lines()
-    header = ["  ".join(lines[i:i + 2]) for i in range(0, len(lines), 2)]       # two sentences per line, so none is cut off
-    fig.text(0.055, 0.95, "\n".join(header), fontsize=11 if len(header) <= 2 else 9, color=MUTED, va="top", linespacing=1.3)
     fig.savefig(OUT, dpi=150)
     plt.close(fig)
     print(f"wrote {OUT}")

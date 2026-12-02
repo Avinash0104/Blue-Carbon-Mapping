@@ -90,7 +90,6 @@ def draw_map(fig, ax, dist, j):
     cb.set_label("Biomass, main equation (Mg/ha)", color=INK2, fontsize=9)
     cb.outline.set_visible(False)
     cb.ax.tick_params(labelsize=8, length=0)
-    ax.set_title("Each dot is one label cell (n = %s)" % f"{len(j):,}", loc="left", fontsize=11, color=INK)
 
 
 def draw_bars(ax, t):
@@ -128,7 +127,7 @@ def figures(dist, j, t):
         ax.set_facecolor(SURFACE)
         if name == "label_map.png":
             draw_map(fig, ax, dist, j)
-            ax.set_title(f"{TITLE}\nEach dot is one label cell (n = {len(j):,})", loc="left", fontsize=11, color=INK)
+            ax.set_title(TITLE, loc="left", fontsize=12, color=INK)
         else:
             draw_bars(ax, t)
             ax.set_title("GEDI label cells per district", loc="left", fontsize=12, color=INK)
