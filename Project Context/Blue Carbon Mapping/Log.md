@@ -216,3 +216,75 @@ Chronological record of what was done and how. Current state and reasons are in 
 ## 2026-12-02 - Separate pictures per diagram
 - Each diagram of `baseline_results.png` and `label_coverage.png` is now also its own picture in `figures/` (`results_*.png`, `label_map.png`, `label_cells_per_district.png`), made by `evaluation/plot_results.py` and `processing/gedi/label_coverage.py`.
 - **Map fix:** the earlier label map was missing the outlines of 7 districts (including Tawau and Beluran): their simplified GAUL shapes are geometry collections without a boundary. Outlines are now drawn; the district table is unchanged.
+
+## 2026-12-05 - Kaggle speed test; spatial check reduced to one network per fold
+- **Speed test (Kaggle, 2 x Tesla T4, attention U-Net only, 2 trial epochs):** both jobs done, 40-42 s per epoch with two jobs side by side (laptop 79 s). Trial results are not used. UNet++ is on hold for now; the notebook has a `MODELS` setting.
+- **Decision:** U-Net spatial check = one network per held-out fold (fold k from member k, seed k), 5 trainings per model instead of 25 (`Project.md` 5.2, [[UNet_decisions]] A).
+- **Code:** new `models/spatial_check.py` (passes only those 5 jobs to the runner); notebook setting `ONE_PER_FOLD`; `unet_collect.py` reads this design by default and writes no `pred_std` (`--all-members` for 5 x 5); `unet_bundle.py` includes the new script. Training code unchanged (same fingerprint), so tuning and main runs can be continued from.
+- **Checks:** `check_unet.py` passes; laptop trial (64 tiles, 1 epoch, results not used) ran the 5 jobs and wrote a valid file for all 12,638 cells.
+
+## 2026-12-05 - Attention U-Net tuning and main run
+
+**Done:** tuning (4 settings) and main run (5 members) on Kaggle (2 x T4); collected with `models/unet_collect.py` (tune, main); scored with `evaluation/evaluate.py` and `evaluation/seed_variance.py`.
+
+- **Tuning:** best lr 0.001, lambda 0.5 (tuning-fold RMSE 92.62; lambda 0.2 gave 92.66). A separate earlier tuning run on the same code, data and seed ranked lambda 0.2 first (92.86 vs 93.06): GPU runs are not exactly repeatable and the two lambdas cannot be told apart. lr 0.001 was better both times.
+- **Main:** all 5 members finished, 31-42 epochs.
+
+| Test cells (1,896) | RMSE [95% CI] | R2 | bias | MAE |
+|---|---|---|---|---|
+| Null | 132.6 [121.3, 143.9] | 0.000 | +0.4 | 98.9 |
+| Random Forest | 94.5 [83.9, 106.1] | 0.493 | +1.5 | 62.9 |
+| XGBoost | 94.2 [83.3, 106.1] | 0.496 | +0.7 | 62.4 |
+| Attention U-Net | 90.0 [79.3, 101.6] | 0.539 | -2.0 | 57.8 |
+
+- Paired difference: U-Net vs RF -4.4 [-6.1, -2.8], vs XGB -4.2 [-5.6, -2.8] Mg/ha RMSE.
+- Single members: 92.3 +/- 0.6 (RF and XGB 94.7); lower than both in every seed combination.
+- Out-of-fold RMSE 92.9 (RF, XGB 95.3); optimistic for the U-Net because each member stopped on its fold.
+- Uncertainty: Spearman rho 0.19 (RF 0.27, XGB 0.21); error does not rise in every bin.
+- 400+ Mg/ha: bias -147, RMSE 208 (RF -165, 218): dense stands are still underestimated.
+- Caveat: random split (72% of test cells within 100 m of a training cell). Whether the U-Net's lead holds in unseen areas is not yet known (spatial check).
+
+## 2026-12-05 - Spatial check back to the full 5 x 5 design
+
+Chosen after the main run and before any U-Net spatial result: all 5 members on all 5 spatial folds (25 runs per U-Net), as decided on 2026-11-27. This **replaces the one-network-per-fold change** noted earlier today; `spatial_check.py` and the related code changes were removed. Reasons: same ensemble size as RF and XGBoost, less seed noise, member spread in unseen areas, and the runs are cheaper than first estimated. The notebook keeps the `MODELS` setting.
+
+## 2026-12-05 - U-Net names changed
+
+`attunet` is now `attention_unet` and `unetpp` is now `nested_unet` (folders, files, model names, result files); the class `UNetPlusPlus` is now `NestedUNet`. The network code is otherwise unchanged and the re-collected attention U-Net results are identical. The run folders already downloaded from Kaggle were converted to the new names (the downloaded `runs.zip` files stay as they were); a spatial run made with the old names needs the same one-off conversion before it is collected. `--allow-partial` in `unet_collect.py` now ignores a U-Net that has no spatial runs. The training-code fingerprint changed, so runs made with the old code can only be resumed with the old code on Kaggle. Older log entries use the old names.
+
+## 2026-12-05 - `models/` folder regrouped
+
+`rf/` and `xgb/` are now in `models/baseline/`. The U-Net training code (`unet_*.py`, `unet.yaml`, `attention_unet/`, `nested_unet/`) is in `models/unets/`. Helpers stay in `models/`, renamed: `unet_kaggle.ipynb` -> `kaggle_run.ipynb`, `unet_bundle.py` -> `bundle_code.py`, `unet_collect.py` -> `collect_runs.py`, `check_unet.py` -> `check_unets.py`. The Kaggle bundle keeps the same layout as before (apart from the notebook name). No model, setting or result changed; the training-code fingerprint did. Older entries use the old paths.
+
+## 2026-12-05 - Attention U-Net spatial check
+
+All 25 runs (5 folds x 5 members) finished on Kaggle with the old code and names. Downloaded as a zip without weight files (the full zip could not be downloaded, so the spatial weights were not kept; the main-run weights are in `kaggle_main`). A copy of the run folders was converted to the new names (`data/unet/kaggle_spatial/runs`), collected with `collect_runs.py` and scored with `evaluation/spatial.py`.
+
+| All 12,638 cells, spatial hold-out | RMSE [95% CI] | R2 | bias | MAE |
+|---|---|---|---|---|
+| Null | 132.2 [119.0, 146.2] | -0.010 | -0.7 | 99.1 |
+| Random Forest | 98.6 [88.3, 110.9] | 0.438 | +0.8 | 66.8 |
+| XGBoost | 98.6 [88.3, 110.7] | 0.438 | -0.0 | 66.6 |
+| Attention U-Net | 96.3 [85.9, 108.1] | 0.464 | -5.7 | 62.8 |
+
+- Paired difference: U-Net vs RF -2.3 [-3.4, -1.1], vs XGB -2.3 [-3.3, -1.4]. Lowest RMSE in all 5 folds; ranking unchanged.
+- Same 1,896 test cells, random split -> spatial: U-Net 90.0 -> 95.0 (+5%), RF 94.5 -> 97.6 (+3%), XGB 94.2 -> 96.8 (+3%). The U-Net's lead shrinks in unseen areas (upper bound on optimism: spatial models also had fewer training cells).
+- Single members (all cells): 98.1 +/- 0.5 [97.2, 98.7], only slightly below the RF/XGB 5-member ensembles (98.6); much of the spatial lead comes from averaging.
+- Uncertainty in unseen areas: Spearman rho between pred_std and |error| 0.15 (RF 0.20, XGB 0.22).
+
+## 2026-12-05 to 2026-12-06 - UNet++ (nested_unet) on Kaggle; PNG pictures and baseline biomass maps
+
+### UNet++ on Kaggle
+- **Speed test passed** (2026-12-05): 2 jobs x 2 epochs, about 67-69 s per epoch (attention U-Net about 41 s, so about 1.65 times), prediction 11.7 s, exit 0. Estimates: tuning 1-1.5 h, main about 2 h, spatial about 3.5 h.
+- **Tuning done** (code `af9d00130175`, data package `5dd1d058`, 4 jobs, none failed, all matched the current code). Stop RMSE on the tuning fold: lr 0.0003 / lambda 0.2 **93.36**, lr 0.001 / lambda 0.5 93.37, lr 0.001 / lambda 0.2 93.57, lr 0.0003 / lambda 0.5 93.71. The rule picks **lr 0.0003, lambda 0.2**; it is practically a tie (spread 0.35), so state in the dissertation that UNet++ was not sensitive to these two settings. The attention U-Net chose lr 0.001, lambda 0.5 (allowed: each U-Net takes its own best setting). Each run stopped 20 epochs after its best epoch (best epoch 8-9 of 28-29). Output in `Model Analysis/data/unet/kaggle_tune/` (the four `nested_unet_tune_*` folders; the attention ones are in `kaggle_tune/runs/`). Upload zip for the main stage made at `data/unet/kaggle_nested_tune/runs.zip` (only the 4 UNet++ folders).
+- **Main run finished on Kaggle** (5 members, exit 0, 24-32 epochs each, about 66-72 s per epoch). Stop RMSE per member 94.24, 96.82, 88.74, 95.37, 90.99 (each member has its own stopping fold, so this is not a ranking). **The output was not obtained:** the download in `data/unet/kaggle_nested_main/` holds only the 4 tuning folders copied in at the start, not `nested_unet_main_m0..m4`. The run was probably started by hand, so the files exist only inside the live session, if it is still open. Not collected, not evaluated. Open: check `/kaggle/working/runs` in the session; if the files are gone, rerun main (about 1.5 h) with Save Version > Save & Run All.
+- Spatial stage (5 x 5) not started; it needs the main output as its earlier output.
+
+### Pictures and baseline biomass maps (new folder `Model Analysis/mapping/`)
+- User asked for PNGs of the satellite imagery and the mangrove mask, and for a prediction map from the baseline models. Plan checked by the planner agent; code checked by the code-reviewer agent (no blocking bugs; its warnings on picture sharpness, colour limits and memory were fixed).
+- `mapping/predict_baselines.py`: the fitted RF and XGBoost models were not saved, so the 5 members of each are refitted with the saved settings (`data/tuning/*_best.json`) and the saved folds (`data/cv/cv_folds.csv`). Gate before mapping: every member reproduces its saved cell predictions (largest difference 2e-13 Mg/ha for RF, 3e-5 for XGBoost), and the pixel reader reproduces `cell_features.csv` on all 10,742 pool cells. Each mangrove pixel (full mask, 26,795,143 pixels) gets its own 21 channels (not the 3 x 3 weighted mean used in training), normalised with the train-only statistics, missing = training mean. 10.8 minutes in total (RF predicted in 362 s, XGBoost 73 s).
+- Output `Model Analysis/data/maps/` (git-ignored): `rf_agb.tif`, `rf_std.tif`, `xgb_agb.tif`, `xgb_std.tif` (float32, nodata -9999, the mask grid, mean and standard deviation over the 5 members) and `baseline_maps.json`. Every raster has valid values on exactly the 26,795,143 mask pixels and nowhere else.
+- Values (Mg/ha): RF mean 222.5, range 91-638, mean spread 6.3; XGBoost mean 222.0, range 61-798, mean spread 9.3; no negative values (so nothing was clipped). Mean absolute difference RF vs XGBoost per pixel 9.5. 288,396 pixels (1.1%) have no PALSAR (HH, HV, HVHH_db) and were filled with the training mean; no other channel has missing pixels.
+- Pixel versus cell check (pool cells, each predicted by the member that did not see it): RMSE 95.31 -> 94.58 (XGBoost) and 95.31 -> 95.05 (RF) when single pixels are predicted and averaged with the cell weights; mean absolute change 7.6 and 5.8 Mg/ha. Predicting single pixels with models trained on 3 x 3 averages therefore shifts predictions a little but does not worsen the error. These maps are not an accuracy check (many pixels were seen in training) and not the final map; uncertainty only shows how much the 5 members agree.
+- `mapping/plot_maps.py inputs | predictions` writes 24 PNGs to `figures/maps/`: mask (Sabah overview and close-ups A, B, C), Sentinel-2 true colour 2019-2023 (with the 200 m buffer), and RF and XGBoost biomass and uncertainty. Overviews use 200 m blocks (narrow fringes look wider); close-ups are 20 x 20 km at 10 m (the three squares with the most mangrove, at least 60 km apart). Biomass uses one shared colour scale for both models (2nd-98th percentile of the 10 m values, about 125-465 Mg/ha), uncertainty another. Title only, no subtitles. The district outlines needed the GeometryCollection districts (Tawau, Beluran, Pitas, Papar, Putatan, Kota Kinabalu, Kuala Penyu) to be drawn too; fixed in `plot_maps.py`.
+- A first attempt to draw all pictures was stopped by the system because the laptop ran low on memory; it was rerun with smaller strips (500 rows) and finished.

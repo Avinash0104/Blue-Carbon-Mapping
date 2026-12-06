@@ -4,10 +4,10 @@
     python unet_run.py --package P --out runs --stage main     10 jobs: 5 members x 2 (needs all tuning jobs done)
     python unet_run.py --package P --out runs --stage spatial  50 jobs: member 0 in all 5 folds first, then member 1, ...
     options: --hours 11.5        stop cleanly after this long (Kaggle sessions end at 12 h); run again to continue
-             --models attunet    only some architectures
+             --models attention_unet    only some architectures
              --max-jobs N        only the first N unfinished jobs
              --resume-from DIR   copy job folders of an earlier session into --out first
-             --trial-epochs / --trial-tiles   short trial runs (recorded; their results are refused by unet_collect.py)
+             --trial-epochs / --trial-tiles   short trial runs (recorded; their results are refused by collect_runs.py)
 
 Each architecture uses its own best tuning setting (lowest stop RMSE of its 4 tuning jobs), saved to
 runs/best_settings.json. Jobs run as separate processes (one per GPU, CUDA_VISIBLE_DEVICES), no data parallelism.
@@ -26,7 +26,7 @@ sys.path.insert(0, str(HERE))
 import unet_data as D                                               # noqa: E402
 import unet_train as T                                              # noqa: E402
 
-MODELS = ["attunet", "unetpp"]
+MODELS = ["attention_unet", "nested_unet"]
 MIN_MINUTES = 15                              # do not start a job with less time than this left
 
 

@@ -1,4 +1,4 @@
-# Random Forest settings (python models/rf/rf.py main). Edit this file to change the tuning.
+# Random Forest settings (python models/baseline/rf/rf.py main). Edit this file to change the tuning.
 #
 # Tuning: every combination of the values under `grid` is trained on 4 of the 5 folds of the train + validation cells and scored on the 5th (the tuning fold)
 # (RMSE, Mg/ha). The lowest tuning-fold RMSE wins and is saved to data/tuning/rf_best.json. Test cells are never used.

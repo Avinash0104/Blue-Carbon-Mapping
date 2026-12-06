@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE / "rf"), str(HERE / "xgb")]    # shared code and one folder per model
+sys.path[:0] = [str(HERE), str(HERE / "baseline" / "rf"), str(HERE / "baseline" / "xgb")]    # shared code and one folder per model
 import train as T                                                    # noqa: E402
 import xgb as XG                                                     # noqa: E402
 

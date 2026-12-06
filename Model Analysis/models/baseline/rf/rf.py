@@ -1,8 +1,8 @@
-"""Random Forest for cell-level mangrove biomass (Project.md 4). Settings and tuning grid: models/rf/rf.yaml.
+"""Random Forest for cell-level mangrove biomass (Project.md 4). Settings and tuning grid: models/baseline/rf/rf.yaml.
 
-    python models/rf/rf.py main               tune on one fold, fit 5 fold members on train + validation cells,
+    python models/baseline/rf/rf.py main               tune on one fold, fit 5 fold members on train + validation cells,
                                               write data/predictions/rf.csv and the members rf_s<seed>.csv
-    python models/rf/rf.py spatial [--folds 0 1]
+    python models/baseline/rf/rf.py spatial [--folds 0 1]
                                               spatial hold-out with the saved settings -> data/predictions_spatial/rf.csv
 Run from the Model Analysis folder, then score with evaluation/evaluate.py (see train.py for what is shared with xgb.py).
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # models/, for the shared train.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))     # models/, for the shared train.py
 from train import Spec, cli                                       # noqa: E402
 
 

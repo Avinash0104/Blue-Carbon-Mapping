@@ -2,9 +2,16 @@
  "models": [
   "null",
   "rf",
-  "xgb"
+  "xgb",
+  "attention_unet"
  ],
- "pairs": [],
+ "pairs": [
+  "rf:null",
+  "xgb:rf",
+  "attention_unet:null",
+  "attention_unet:rf",
+  "attention_unet:xgb"
+ ],
  "seed": 42,
  "n_boot": 2000,
  "folds_sha256": "49574031eb4311d3b3e5df9f32173df959a60c06be51a10e1060aff92d3387f8",

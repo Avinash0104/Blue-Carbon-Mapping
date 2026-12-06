@@ -1,0 +1,111 @@
+{
+ "model": "attention_unet",
+ "mode": "main",
+ "unit": "seconds, wall clock",
+ "tuning_s": 4969.314370544002,
+ "n_combinations": 4,
+ "fit_s": 7054.342306244998,
+ "predict_s": 60.11494290800033,
+ "members": [
+  {
+   "member": 0,
+   "seed": 0,
+   "fit_cells": 8593,
+   "fit_s": 1654.5996460830002,
+   "val_s": 300.02193917299985,
+   "predict_cells": 12638,
+   "predict_s": 11.787225616000114,
+   "epochs": 42,
+   "best_epoch": 22,
+   "sessions": 1,
+   "device": "Tesla T4",
+   "shared_gpu_jobs": 2,
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "python": "3.13.16"
+   }
+  },
+  {
+   "member": 1,
+   "seed": 1,
+   "fit_cells": 8593,
+   "fit_s": 1237.228063004,
+   "val_s": 229.16222382000007,
+   "predict_cells": 12638,
+   "predict_s": 12.00284237599999,
+   "epochs": 31,
+   "best_epoch": 11,
+   "sessions": 1,
+   "device": "Tesla T4",
+   "shared_gpu_jobs": 2,
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "python": "3.13.16"
+   }
+  },
+  {
+   "member": 2,
+   "seed": 2,
+   "fit_cells": 8594,
+   "fit_s": 1328.3347325109992,
+   "val_s": 244.95219338199922,
+   "predict_cells": 12638,
+   "predict_s": 12.00840474000006,
+   "epochs": 33,
+   "best_epoch": 13,
+   "sessions": 1,
+   "device": "Tesla T4",
+   "shared_gpu_jobs": 2,
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "python": "3.13.16"
+   }
+  },
+  {
+   "member": 3,
+   "seed": 3,
+   "fit_cells": 8594,
+   "fit_s": 1216.4642599220006,
+   "val_s": 226.3485253890001,
+   "predict_cells": 12638,
+   "predict_s": 11.762145125000188,
+   "epochs": 31,
+   "best_epoch": 11,
+   "sessions": 1,
+   "device": "Tesla T4",
+   "shared_gpu_jobs": 2,
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "python": "3.13.16"
+   }
+  },
+  {
+   "member": 4,
+   "seed": 4,
+   "fit_cells": 8594,
+   "fit_s": 1617.7156047249987,
+   "val_s": 299.47024896199855,
+   "predict_cells": 12638,
+   "predict_s": 12.554325050999978,
+   "epochs": 39,
+   "best_epoch": 19,
+   "sessions": 1,
+   "device": "Tesla T4",
+   "shared_gpu_jobs": 2,
+   "versions": {
+    "torch": "2.11.0+cu130",
+    "numpy": "2.1.3",
+    "pandas": "2.3.3",
+    "python": "3.13.16"
+   }
+  }
+ ]
+}

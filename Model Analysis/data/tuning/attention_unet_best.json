@@ -1,0 +1,21 @@
+{
+ "model": "attention_unet",
+ "params": {
+  "lr": 0.001,
+  "lam": 0.5
+ },
+ "tuning_rmse": 92.61806823515235,
+ "grid": {
+  "lr": [
+   0.001,
+   0.0003
+  ],
+  "lam": [
+   0.2,
+   0.5
+  ]
+ },
+ "seed": 42,
+ "tuning_fold": 0,
+ "manifest_sha256": "5dd1d05829003017d092aab257ed8fb26f5d5f8983b21fe51fb0afa6052099d6"
+}

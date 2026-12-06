@@ -1,8 +1,8 @@
-"""XGBoost for cell-level mangrove biomass (Project.md 4). Settings and tuning grid: models/xgb/xgb.yaml.
+"""XGBoost for cell-level mangrove biomass (Project.md 4). Settings and tuning grid: models/baseline/xgb/xgb.yaml.
 
-    python models/xgb/xgb.py main             tune on one fold, fit 5 fold members on train + validation cells,
+    python models/baseline/xgb/xgb.py main             tune on one fold, fit 5 fold members on train + validation cells,
                                                write data/predictions/xgb.csv and the members xgb_s<seed>.csv
-    python models/xgb/xgb.py spatial [--folds 0 1]
+    python models/baseline/xgb/xgb.py spatial [--folds 0 1]
                                                spatial hold-out with the saved settings -> data/predictions_spatial/xgb.csv
 Run from the Model Analysis folder, then score with evaluation/evaluate.py (see train.py for what is shared with rf.py).
 Tuning stops each fit early on the tuning-fold RMSE; the best number of trees is then fixed for the final members.
@@ -10,7 +10,7 @@ Tuning stops each fit early on the tuning-fold RMSE; the best number of trees is
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))     # models/, for the shared train.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))     # models/, for the shared train.py
 from train import Spec, cli                                       # noqa: E402
 
 

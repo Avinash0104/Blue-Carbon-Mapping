@@ -1,4 +1,4 @@
-"""Shared pieces of the RF and XGBoost scripts (rf/rf.py, xgb/xgb.py): data, tuning, ensemble, and the two run modes.
+"""Shared pieces of the RF and XGBoost scripts (baseline/rf/rf.py, baseline/xgb/xgb.py): data, tuning, ensemble, and the two run modes.
 
 Both models see exactly the same inputs: the 21 channels of each label cell (weighted mean over its 3 x 3 window), z-scored
 with the TRAIN-only statistics, missing values set to the training mean (normalise.py). No lat/lon. Target: agb_main (Mg/ha).
@@ -23,7 +23,7 @@ fit = building and fitting a member; predict = that member predicting the cells 
 predictions and file writing are not counted. Each run replaces the file of its mode, and its totals cover that run only
 (see folds_run in spatial mode). Times depend on the machine and its load: run one model at a time when they are compared.
 
-What a model file (rf/rf.py, xgb/xgb.py) provides is a Spec: its name, its yaml, and three small functions:
+What a model file (baseline/rf/rf.py, baseline/xgb/xgb.py) provides is a Spec: its name, its yaml, and three small functions:
     build(params, seed, y_train)            an unfitted model
     score(model, Xtr, ytr, Xva, yva)        fit it for tuning (Xva = the tuning fold); return (tuning-fold RMSE, number of trees)
     final(params, best)                     the settings of the final members, from the saved tuning winner
@@ -203,7 +203,7 @@ def tune(spec, cfg, Xn, y, tr, va):
 def load_best(spec):
     f = TUNING / f"{spec.name}_best.json"
     if not f.exists():
-        raise SystemExit(f"{f} not found: run 'python models/{spec.name}/{spec.name}.py main' first")
+        raise SystemExit(f"{f} not found: run 'python models/baseline/{spec.name}/{spec.name}.py main' first")
     return json.loads(f.read_text())
 
 

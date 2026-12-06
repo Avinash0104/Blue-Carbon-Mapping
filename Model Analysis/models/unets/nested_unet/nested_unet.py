@@ -12,7 +12,7 @@ import torch.nn as nn
 from unet_blocks import Encoder, conv_block, head, up_conv
 
 
-class UNetPlusPlus(nn.Module):
+class NestedUNet(nn.Module):
     def __init__(self, in_channels, channels, n_classes):
         super().__init__()
         c = list(channels)

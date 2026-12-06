@@ -1,9 +1,9 @@
 """Turn the finished U-Net runs (downloaded from Kaggle) into the files the evaluation scripts read. Laptop only.
 
-    python models/unet_collect.py --runs <folder> --stage tune      data/tuning/<model>_tuning.csv and _best.json
-    python models/unet_collect.py --runs <folder> --stage main      data/predictions/<model>.csv, _oof.csv, _s<seed>.csv
-    python models/unet_collect.py --runs <folder> --stage spatial   data/predictions_spatial/<model>.csv
-    options: --models attunet unetpp;  --allow-partial (spatial: use the members finished in all 5 folds, and say so)
+    python models/collect_runs.py --runs <folder> --stage tune      data/tuning/<model>_tuning.csv and _best.json
+    python models/collect_runs.py --runs <folder> --stage main      data/predictions/<model>.csv, _oof.csv, _s<seed>.csv
+    python models/collect_runs.py --runs <folder> --stage spatial   data/predictions_spatial/<model>.csv
+    options: --models attention_unet nested_unet;  --allow-partial (spatial: use the members finished in all 5 folds, and say so)
              --out <folder> write everything under this folder instead (required for trial runs)
 Run from the Model Analysis folder. Every run must come from the package on this laptop (same manifest hash) and from
 the current unet.yaml. Timing goes to data/results/timing_<model>_<main|spatial>.json.
@@ -18,7 +18,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
-sys.path[:0] = [str(HERE), str(ROOT / "evaluation")]
+sys.path[:0] = [str(HERE / "unets"), str(ROOT / "evaluation")]
 import predictions as P                                             # noqa: E402
 import spatial as S                                                 # noqa: E402
 import unet_data as D                                               # noqa: E402
@@ -158,10 +158,14 @@ class Collector:
         s, seeds = self.settings(model), [int(x) for x in self.cfg["seeds"]]
         use = self.complete_members(model)
         if allow_partial:                                 # both U-Nets must use the same ensemble size (Project.md 4)
-            n = min(len(self.complete_members(m)) for m in R.MODELS)
+            started = [m for m in R.MODELS if m == model or any(self.runs.glob(f"{m}_spatial_*"))]
+            n = min(len(self.complete_members(m)) for m in started)
             if n < len(use):
                 print(f"{model}: using {n} member(s), as many as BOTH U-Nets have finished")
             use = use[:n]
+            absent = [m for m in R.MODELS if m not in started]
+            if absent and 0 < len(use) < len(seeds):
+                print(f"{model}: NOTE {', '.join(absent)} has no spatial runs here; it must later use the same {len(use)} member(s)")
         if len(use) < len(seeds) and not allow_partial:
             raise SystemExit(f"{model}: only members {use} are finished in all 5 folds. Finish the rest, or use --allow-partial "
                              f"and report that the U-Net used fewer members than the baselines.")

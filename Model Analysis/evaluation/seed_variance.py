@@ -5,7 +5,7 @@ different draw of test blocks. They say nothing about how much the model itself 
 changes. If two models differ by less than their own seed-to-seed spread, no winner can be claimed.
 
 Input: one predictions file per seed (same format as predictions.py), for example data/predictions/rf_s0.csv ... rf_s4.csv.
-    RF / XGBoost : models/rf/rf.py and models/xgb/xgb.py (main) write the members of each ensemble as <model>_s<seed>.csv (same split, features,
+    RF / XGBoost : models/baseline/rf/rf.py and models/baseline/xgb/xgb.py (main) write the members of each ensemble as <model>_s<seed>.csv (same split, features,
                    settings). Member k also leaves out fold k of the pooled train + validation cells, so the spread is seed PLUS training-subset (68%) variation.
     U-Nets       : use the individual ensemble members as the "seeds" (member-level scores). The ensemble mean stays the
                    headline in evaluate.py; the spread of members shows how much one trained network varies.

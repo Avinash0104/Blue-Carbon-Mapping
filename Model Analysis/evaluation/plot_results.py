@@ -23,7 +23,7 @@ OUT = P.EVAL_ROOT.parent / "Project Context" / "Blue Carbon Mapping" / "baseline
 FIGURES = OUT.parent / "figures"                      # one picture per diagram
 # name in the results files -> (label, colour); the colour follows the model, whichever models are shown
 STYLE = {"null": ("Null (training mean)", "#8a8a8a"), "rf": ("Random Forest", "#257de0"), "xgb": ("XGBoost", "#f47230"),
-         "attunet": ("Attention U-Net", "#00b894"), "unetpp": ("UNet++", "#6a4ce2")}
+         "attention_unet": ("Attention U-Net", "#00b894"), "nested_unet": ("UNet++", "#6a4ce2")}
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 
 

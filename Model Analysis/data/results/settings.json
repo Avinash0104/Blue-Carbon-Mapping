@@ -2,11 +2,15 @@
  "models": [
   "null",
   "rf",
-  "xgb"
+  "xgb",
+  "attention_unet"
  ],
  "pairs": [
   "rf:null",
-  "xgb:rf"
+  "xgb:rf",
+  "attention_unet:null",
+  "attention_unet:rf",
+  "attention_unet:xgb"
  ],
  "block_m": 4000,
  "n_boot": 2000,

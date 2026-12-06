@@ -17,8 +17,8 @@ Planned on 2026-11-27. **Build started 2026-11-27:** steps 1 (`Project.md`), 2 (
 - **UNet++ deep supervision (decided 2026-11-27, no on/off test):** incorporated, after Zhou et al. (UNet++, arXiv 1912.05074): outputs on the three top-row nodes X(0,1), X(0,2), X(0,3) are trained. Replaces the earlier recommendation of a single output. Attention U-Net stays as in Dong et al. (single output).
 - **Folders:**
   - `Data Preparation/code/processing/tiles/`: cut and package tiles
-  - `Model Analysis/models/`: shared modules (`train.py`, `check_models.py` for RF and XGBoost; `unet_*.py`, `check_unet.py`, `unet.yaml` for both U-Nets)
-  - `Model Analysis/models/{rf,xgb,attunet,unetpp}/`: one folder per model (`rf/`, `xgb/` moved 2026-11-27; run as `python models/rf/rf.py main`)
+  - `Model Analysis/models/`: helpers (`train.py`, `check_models.py` for RF and XGBoost; `collect_runs.py`, `bundle_code.py`, `check_unets.py`, `kaggle_run.ipynb` for the U-Nets)
+  - `Model Analysis/models/baseline/{rf,xgb}/` and `models/unets/` (`unet_*.py`, `unet.yaml`, `attention_unet/`, `nested_unet/`); run as `python models/baseline/rf/rf.py main` (folders regrouped 2026-12-05)
 
 - **A. Spatial check:** full design, every member trained on all 5 spatial folds (50 U-Net trainings); order: member 1 on all folds first, then member 2, and so on. Runs stopped early must be reported as using fewer members.
 - **C.** Spatial training includes random-split test cells, as for the baselines (to be recorded in `Project.md`).
@@ -52,7 +52,7 @@ None.
 - Attention gate: skip features are averaged over 2 x 2 pixels, then a 1 x 1 convolution (keeps every pixel and Dong's 1 x 1 convolutions).
 - Training weights are normalised per batch. He-normal initialisation. Scheduler: factor 0.5, patience 8 (`unet.yaml`).
 
-Build steps 4 (code), 5 (checks, review) and 6 (laptop trial) done 2026-11-27. Next: Kaggle speed test, tune, main, spatial.
+Build steps 4 (code), 5 (checks, review) and 6 (laptop trial) done 2026-11-27. Kaggle speed test, tune and main done for the attention U-Net 2026-12-05. Next: spatial (5 x 5).
 
 Time estimate (plain encoder): about 95 GPU hours at laptop speed, about 48 Kaggle session hours if each of its two GPUs matched the laptop. Rough; Kaggle speed unmeasured.
 

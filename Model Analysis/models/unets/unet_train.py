@@ -46,9 +46,8 @@ def load_config(path=HERE / "unet.yaml"):
 def code_sha():
     """Hash of the training code (line endings ignored), recorded with every run."""
     h = hashlib.sha256()
-    for f in sorted(list(HERE.glob("unet_*.py")) + list(HERE.glob("attunet/*.py")) + list(HERE.glob("unetpp/*.py"))):
-        if f.name not in ("unet_collect.py", "unet_bundle.py"):
-            h.update(f.name.encode() + f.read_bytes().replace(b"\r\n", b"\n"))
+    for f in sorted(list(HERE.glob("unet_*.py")) + list(HERE.glob("attention_unet/*.py")) + list(HERE.glob("nested_unet/*.py"))):
+        h.update(f.name.encode() + f.read_bytes().replace(b"\r\n", b"\n"))
     return h.hexdigest()
 
 

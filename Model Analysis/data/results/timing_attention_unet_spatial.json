@@ -1,0 +1,552 @@
+{
+ "model": "attention_unet",
+ "mode": "spatial",
+ "unit": "seconds, wall clock",
+ "folds_run": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "n_members": 5,
+ "fit_s": 13582.636207817004,
+ "predict_s": 69.05038464699805,
+ "folds": [
+  {
+   "fold": 0,
+   "fit_s": 2623.1269018569988,
+   "predict_s": 13.800533043000087,
+   "members": [
+    {
+     "member": 0,
+     "seed": 0,
+     "fit_cells": 5992,
+     "fit_s": 505.2828189350003,
+     "val_s": 40.44237547099982,
+     "predict_cells": 2528,
+     "predict_s": 2.807540834000065,
+     "epochs": 25,
+     "best_epoch": 5,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 1,
+     "seed": 1,
+     "fit_cells": 5993,
+     "fit_s": 537.8516894599998,
+     "val_s": 41.180108942999595,
+     "predict_cells": 2528,
+     "predict_s": 2.7235291130000405,
+     "epochs": 27,
+     "best_epoch": 7,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 2,
+     "seed": 2,
+     "fit_cells": 5993,
+     "fit_s": 538.3971896359994,
+     "val_s": 46.11574998399965,
+     "predict_cells": 2528,
+     "predict_s": 2.7894004129998393,
+     "epochs": 27,
+     "best_epoch": 7,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 3,
+     "seed": 3,
+     "fit_cells": 5993,
+     "fit_s": 507.97847229200124,
+     "val_s": 53.148721701002614,
+     "predict_cells": 2528,
+     "predict_s": 2.6947256849998666,
+     "epochs": 27,
+     "best_epoch": 7,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 4,
+     "seed": 4,
+     "fit_cells": 5993,
+     "fit_s": 533.6167315339981,
+     "val_s": 34.68676380499892,
+     "predict_cells": 2528,
+     "predict_s": 2.7853369980002753,
+     "epochs": 26,
+     "best_epoch": 6,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    }
+   ]
+  },
+  {
+   "fold": 1,
+   "fit_s": 2848.220353902,
+   "predict_s": 13.05934623500093,
+   "members": [
+    {
+     "member": 0,
+     "seed": 0,
+     "fit_cells": 5394,
+     "fit_s": 631.5370565039998,
+     "val_s": 43.65501949700007,
+     "predict_cells": 2528,
+     "predict_s": 2.616341102999968,
+     "epochs": 32,
+     "best_epoch": 12,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 1,
+     "seed": 1,
+     "fit_cells": 5394,
+     "fit_s": 641.4230401740012,
+     "val_s": 60.24347557900114,
+     "predict_cells": 2528,
+     "predict_s": 2.6392656000002717,
+     "epochs": 33,
+     "best_epoch": 13,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 2,
+     "seed": 2,
+     "fit_cells": 5394,
+     "fit_s": 525.7547497790001,
+     "val_s": 41.58350136200079,
+     "predict_cells": 2528,
+     "predict_s": 2.572407843000292,
+     "epochs": 27,
+     "best_epoch": 7,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 3,
+     "seed": 3,
+     "fit_cells": 5395,
+     "fit_s": 513.2954068589997,
+     "val_s": 43.57368135999968,
+     "predict_cells": 2528,
+     "predict_s": 2.649816127000122,
+     "epochs": 26,
+     "best_epoch": 6,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 4,
+     "seed": 4,
+     "fit_cells": 5395,
+     "fit_s": 536.2101005859995,
+     "val_s": 44.505343648000235,
+     "predict_cells": 2528,
+     "predict_s": 2.581515562000277,
+     "epochs": 28,
+     "best_epoch": 8,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    }
+   ]
+  },
+  {
+   "fold": 2,
+   "fit_s": 2768.946422551006,
+   "predict_s": 13.834621265998976,
+   "members": [
+    {
+     "member": 0,
+     "seed": 0,
+     "fit_cells": 4810,
+     "fit_s": 562.7895526189999,
+     "val_s": 44.857268915999725,
+     "predict_cells": 2528,
+     "predict_s": 2.788267463000011,
+     "epochs": 30,
+     "best_epoch": 10,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 1,
+     "seed": 1,
+     "fit_cells": 4810,
+     "fit_s": 536.1927056920003,
+     "val_s": 41.13946370900112,
+     "predict_cells": 2528,
+     "predict_s": 2.72142175099998,
+     "epochs": 29,
+     "best_epoch": 9,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 2,
+     "seed": 2,
+     "fit_cells": 4810,
+     "fit_s": 602.7250318360011,
+     "val_s": 47.8932804960009,
+     "predict_cells": 2528,
+     "predict_s": 2.8150526529998388,
+     "epochs": 32,
+     "best_epoch": 12,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 3,
+     "seed": 3,
+     "fit_cells": 4811,
+     "fit_s": 539.0920638840025,
+     "val_s": 51.86771131799924,
+     "predict_cells": 2528,
+     "predict_s": 2.7090798879999056,
+     "epochs": 30,
+     "best_epoch": 10,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 4,
+     "seed": 4,
+     "fit_cells": 4811,
+     "fit_s": 528.147068520002,
+     "val_s": 44.141545485997995,
+     "predict_cells": 2528,
+     "predict_s": 2.8007995109992407,
+     "epochs": 28,
+     "best_epoch": 8,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    }
+   ]
+  },
+  {
+   "fold": 3,
+   "fit_s": 2880.9846104629946,
+   "predict_s": 13.72670324799833,
+   "members": [
+    {
+     "member": 0,
+     "seed": 0,
+     "fit_cells": 5475,
+     "fit_s": 789.9147439109998,
+     "val_s": 56.50817249099964,
+     "predict_cells": 2527,
+     "predict_s": 2.74717011000007,
+     "epochs": 40,
+     "best_epoch": 20,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 1,
+     "seed": 1,
+     "fit_cells": 5475,
+     "fit_s": 427.8300230240002,
+     "val_s": 35.467461481000555,
+     "predict_cells": 2527,
+     "predict_s": 2.777986574999886,
+     "epochs": 22,
+     "best_epoch": 2,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 2,
+     "seed": 2,
+     "fit_cells": 5475,
+     "fit_s": 556.1032638669976,
+     "val_s": 44.812111814994296,
+     "predict_cells": 2527,
+     "predict_s": 2.691754205999132,
+     "epochs": 29,
+     "best_epoch": 9,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 3,
+     "seed": 3,
+     "fit_cells": 5475,
+     "fit_s": 558.3052395329996,
+     "val_s": 50.50256456099942,
+     "predict_cells": 2527,
+     "predict_s": 2.7742249439997977,
+     "epochs": 29,
+     "best_epoch": 9,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 4,
+     "seed": 4,
+     "fit_cells": 5476,
+     "fit_s": 548.8313401279975,
+     "val_s": 47.81279806800103,
+     "predict_cells": 2527,
+     "predict_s": 2.735567412999444,
+     "epochs": 29,
+     "best_epoch": 9,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    }
+   ]
+  },
+  {
+   "fold": 4,
+   "fit_s": 2461.3579190440046,
+   "predict_s": 14.629180854999731,
+   "members": [
+    {
+     "member": 0,
+     "seed": 0,
+     "fit_cells": 4596,
+     "fit_s": 478.5144774910009,
+     "val_s": 35.2313405590005,
+     "predict_cells": 2527,
+     "predict_s": 2.9671198829998957,
+     "epochs": 27,
+     "best_epoch": 7,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 1,
+     "seed": 1,
+     "fit_cells": 4597,
+     "fit_s": 488.56969340400065,
+     "val_s": 37.323105369999666,
+     "predict_cells": 2527,
+     "predict_s": 2.8778945090002708,
+     "epochs": 28,
+     "best_epoch": 8,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 2,
+     "seed": 2,
+     "fit_cells": 4597,
+     "fit_s": 603.464232837001,
+     "val_s": 53.58564923300128,
+     "predict_cells": 2527,
+     "predict_s": 2.940917404999709,
+     "epochs": 35,
+     "best_epoch": 15,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 3,
+     "seed": 3,
+     "fit_cells": 4597,
+     "fit_s": 420.9922132289994,
+     "val_s": 35.84462956199968,
+     "predict_cells": 2527,
+     "predict_s": 2.8910946960004367,
+     "epochs": 25,
+     "best_epoch": 5,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    },
+    {
+     "member": 4,
+     "seed": 4,
+     "fit_cells": 4597,
+     "fit_s": 469.8173020830027,
+     "val_s": 39.20375416900242,
+     "predict_cells": 2527,
+     "predict_s": 2.952154361999419,
+     "epochs": 27,
+     "best_epoch": 7,
+     "sessions": 1,
+     "device": "Tesla T4",
+     "shared_gpu_jobs": 2,
+     "versions": {
+      "torch": "2.11.0+cu130",
+      "numpy": "2.1.3",
+      "pandas": "2.3.3",
+      "python": "3.13.16"
+     }
+    }
+   ]
+  }
+ ]
+}

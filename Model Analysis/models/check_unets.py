@@ -1,6 +1,6 @@
 """Checks for the U-Net code on a small synthetic package (CPU, temporary folder; nothing written to data/).
 
-    python models/check_unet.py            (from the Model Analysis folder)
+    python models/check_unets.py            (from the Model Analysis folder)
 """
 import json
 import shutil
@@ -17,9 +17,9 @@ import yaml
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PREP = ROOT.parent / "Data Preparation" / "code" / "processing"
-sys.path[:0] = [str(HERE), str(ROOT / "evaluation")]
+sys.path[:0] = [str(HERE), str(HERE / "unets"), str(ROOT / "evaluation")]
 import unet_blocks                                                  # noqa: E402
-import unet_collect as C                                            # noqa: E402
+import collect_runs as C                                            # noqa: E402
 import unet_data as D                                               # noqa: E402
 import unet_loss                                                    # noqa: E402
 import unet_run as R                                                # noqa: E402
@@ -105,14 +105,14 @@ def main():
     assert (T.epoch_plan(33, 4, 1, 6)[0][0] != plan[0][0]).any()
 
     # ---- models: shapes, parameter counts of the real size, shared encoder, gate weights
-    for name, n_out, millions in (("attunet", 1, 7.84), ("unetpp", 3, 8.8)):
+    for name, n_out, millions in (("attention_unet", 1, 7.84), ("nested_unet", 3, 8.8)):
         m = unet_blocks.build(name, 21, [64, 128, 256, 512], 7)
         n = sum(p.numel() for p in m.parameters()) / 1e6
         assert abs(n - millions) < 0.1, (name, n)
         with torch.no_grad():
             outs = m.eval()(torch.zeros(1, 21, 128, 128))
         assert len(outs) == n_out and all(o.shape == (1, 8, 128, 128) for o in outs)
-    a, b = (unet_blocks.build(nm, 21, [8, 16, 24, 32], 7) for nm in ("attunet", "unetpp"))
+    a, b = (unet_blocks.build(nm, 21, [8, 16, 24, 32], 7) for nm in ("attention_unet", "nested_unet"))
     assert [p.shape for p in a.encoder.parameters()] == [p.shape for p in b.encoder.parameters()]
     gate = a.gates[0]
     w = gate.weights(torch.randn(2, 8, 16, 16), torch.randn(2, 16, 8, 8))
@@ -152,7 +152,7 @@ def main():
         assert np.allclose(D.Predictor(pkg, main_df)(pkg, lambda v: torch.full_like(v[:, 0], 7.0), mean, std, CPU, 3), 7.0)
 
         # ---- job cells: who is fitted, stopped and predicted
-        job = {"id": "j", "model": "attunet", "mode": "main", "member": 2, "fold": None, "lr": 1e-3, "lam": 0.2, "seed": 2}
+        job = {"id": "j", "model": "attention_unet", "mode": "main", "member": 2, "fold": None, "lr": 1e-3, "lam": 0.2, "seed": 2}
         table, bins, _ = D.job_cells(pkg, job)
         assert (table.fit == ((main_df.cv_fold >= 0) & (main_df.cv_fold != 2))).all() and (table.stop == (main_df.cv_fold == 2)).all()
         assert table.target.all() and table.agb[~(table.fit | table.stop)].isna().all()
@@ -224,7 +224,7 @@ def main():
         assert done["sessions"] == 2 and done["epochs"] == 3 and done["fit_s"] > 0 and not (d / "runs" / "part" / "last.pt").exists()
 
         # ---- the network learns: on a few cells the loss falls clearly
-        for name in ("attunet", "unetpp"):
+        for name in ("attention_unet", "nested_unet"):
             torch.manual_seed(0)
             net = unet_blocks.build(name, 21, cfg["channels"], 7)
             opt = torch.optim.AdamW(net.parameters(), lr=1e-2)
@@ -246,11 +246,11 @@ def main():
         runs = d / "all"
         for n, j in enumerate(jobs):
             (runs / j["id"]).mkdir(parents=True)
-            best = (j["model"] == "attunet" and j["lr"] == 0.0003 and j["lam"] == 0.5) or \
-                   (j["model"] == "unetpp" and j["lr"] == 0.001 and j["lam"] == 0.2)
+            best = (j["model"] == "attention_unet" and j["lr"] == 0.0003 and j["lam"] == 0.5) or \
+                   (j["model"] == "nested_unet" and j["lr"] == 0.001 and j["lam"] == 0.2)
             (runs / j["id"] / "done.json").write_text(json.dumps({"job": j, "best_rmse": 50 if best else 90 + n}))
         main_jobs = R.stage_jobs("main", cfg, R.MODELS, runs, {})
-        assert len(main_jobs) == 10 and all((j["lr"], j["lam"]) == ((0.0003, 0.5) if j["model"] == "attunet" else (0.001, 0.2))
+        assert len(main_jobs) == 10 and all((j["lr"], j["lam"]) == ((0.0003, 0.5) if j["model"] == "attention_unet" else (0.001, 0.2))
                                             for j in main_jobs)
         sj = R.stage_jobs("spatial", cfg, R.MODELS, runs, {})
         assert len(sj) == 50 and [j["member"] for j in sj] == sorted(j["member"] for j in sj) \
@@ -277,31 +277,36 @@ def main():
             (runs / j["id"] / "pred.csv").write_text("cell_row,cell_col,pred\n1,1,1.0\n")
             (runs / j["id"] / "done.json").write_text(json.dumps({**old, "config": cfg, "manifest_sha256": pkg.sha,
                 "code_sha256": "x", "best_epoch": 1, "epochs": 2, "fit_s": 3.0, "device": "cpu"}))
-        col.tune("unetpp")
-        best = json.loads((d / "collected" / "tuning" / "unetpp_best.json").read_text())
-        assert best["params"] == {"lr": 0.001, "lam": 0.2} and len(pd.read_csv(d / "collected" / "tuning" / "unetpp_tuning.csv")) == 4
-        att = [j for j in main_jobs if j["model"] == "attunet"]
+        col.tune("nested_unet")
+        best = json.loads((d / "collected" / "tuning" / "nested_unet_best.json").read_text())
+        assert best["params"] == {"lr": 0.001, "lam": 0.2} and len(pd.read_csv(d / "collected" / "tuning" / "nested_unet_tuning.csv")) == 4
+        att = [j for j in main_jobs if j["model"] == "attention_unet"]
         for j in att[:4]:
             fake(j, main_df)
-        assert raises(col.main_run, "attunet"), "a missing member must be refused"
+        assert raises(col.main_run, "attention_unet"), "a missing member must be refused"
         fake(att[4], main_df, manifest="other")
-        assert raises(col.main_run, "attunet"), "another package must be refused"
+        assert raises(col.main_run, "attention_unet"), "another package must be refused"
         fake(att[4], main_df)
-        col.main_run("attunet")
-        ens = pd.read_csv(d / "collected" / "predictions" / "attunet.csv")
-        oof = pd.read_csv(d / "collected" / "predictions" / "attunet_oof.csv")
+        col.main_run("attention_unet")
+        ens = pd.read_csv(d / "collected" / "predictions" / "attention_unet.csv")
+        oof = pd.read_csv(d / "collected" / "predictions" / "attention_unet_oof.csv")
         assert len(ens) == len(main_df) and np.allclose(ens.pred, 120 + ens.cell_row) and np.allclose(ens.pred_std, np.std(np.arange(5) * 10))
         m = oof.merge(main_df, on=["cell_row", "cell_col"])
         assert len(oof) == (main_df["set"] != "test").sum() and np.allclose(m.pred, 100 + 10 * m.cv_fold + m.cell_row)
         real = C.Collector(runs, pkg_dir, cfg, split=split, folds=folds, folds_path=folds_path)
         fake(att[0], main_df, trial=True)
         assert raises(real.job, att[0]["id"], {}), "trial runs must not reach the real folders"
-        for j in [j for j in sj if j["member"] < (3 if j["model"] == "attunet" else 2)]:
+        for j in [j for j in sj if j["model"] == "attention_unet" and j["member"] < 3]:
             fake(j, sp[sp.fold == j["fold"]])
-        assert raises(col.spatial, "attunet"), "partial members need --allow-partial"
-        col.spatial("attunet", allow_partial=True)         # attunet has 3, unetpp 2: both must use 2
-        s = pd.read_csv(d / "collected" / "predictions_spatial" / "attunet.csv")
-        side = json.loads((d / "collected" / "predictions_spatial" / "attunet.json").read_text())
+        col.spatial("attention_unet", allow_partial=True)         # the other U-Net has no spatial runs: it cannot limit this one
+        side = json.loads((d / "collected" / "predictions_spatial" / "attention_unet.json").read_text())
+        assert side["n_members"] == 3, side
+        for j in [j for j in sj if j["model"] == "nested_unet" and j["member"] < 2]:
+            fake(j, sp[sp.fold == j["fold"]])
+        assert raises(col.spatial, "attention_unet"), "partial members need --allow-partial"
+        col.spatial("attention_unet", allow_partial=True)         # attention_unet has 3, nested_unet 2: both must use 2
+        s = pd.read_csv(d / "collected" / "predictions_spatial" / "attention_unet.csv")
+        side = json.loads((d / "collected" / "predictions_spatial" / "attention_unet.json").read_text())
         assert len(s) == len(sp) and side["n_members"] == 2 and side["complete_folds"] == [0, 1, 2, 3, 4] \
             and np.allclose(s.pred, 105 + s.cell_row)
 

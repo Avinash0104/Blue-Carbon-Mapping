@@ -11,7 +11,7 @@ from pathlib import Path
 import torch.nn as nn
 
 HERE = Path(__file__).resolve().parent
-for sub in ("attunet", "unetpp"):                       # one folder per model
+for sub in ("attention_unet", "nested_unet"):                       # one folder per model
     if str(HERE / sub) not in sys.path:
         sys.path.insert(0, str(HERE / sub))
 
@@ -58,12 +58,12 @@ def init_weights(model):
 
 
 def build(name, in_channels, channels, n_classes):
-    if name == "attunet":
-        import attunet
-        model = attunet.AttentionUNet(in_channels, channels, n_classes)
-    elif name == "unetpp":
-        import unetpp
-        model = unetpp.UNetPlusPlus(in_channels, channels, n_classes)
+    if name == "attention_unet":
+        import attention_unet
+        model = attention_unet.AttentionUNet(in_channels, channels, n_classes)
+    elif name == "nested_unet":
+        import nested_unet
+        model = nested_unet.NestedUNet(in_channels, channels, n_classes)
     else:
-        raise ValueError(f"unknown model '{name}' (attunet or unetpp)")
+        raise ValueError(f"unknown model '{name}' (attention_unet or nested_unet)")
     return init_weights(model)

@@ -105,7 +105,7 @@ Multiply pixel by weight and add all nine: **0.73**. The weights come from geome
 | Scale | `(value - mean) / standard deviation`; missing becomes 0 (the training mean) | `processing/features/normalise.py:31` |
 | Load for models | Table read and normalised for RF and XGBoost | `Model Analysis/models/train.py:83` |
 
-The U-Nets use the same channels and statistics, but on image tiles (section 9). They will predict every pixel and compare the weighted average of the predictions with the cell label (code: `Model Analysis/models/unet_*.py`, `attunet/`, `unetpp/`; not trained yet).
+The U-Nets use the same channels and statistics, but on image tiles (section 9). They will predict every pixel and compare the weighted average of the predictions with the cell label (code: `Model Analysis/models/unets/`; not trained yet).
 
 ## 9. U-Net tiles (built 2026-11-27)
 Run `python code/processing/tiles/pack.py` from `Data Preparation`. Output: `Model Analysis/data/unet/package/` (2.67 GB, not in git), to upload to Kaggle.
