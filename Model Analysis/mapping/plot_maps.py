@@ -2,6 +2,7 @@
 
     python mapping/plot_maps.py inputs        mask and satellite pictures          (from the Model Analysis folder)
     python mapping/plot_maps.py predictions   biomass and uncertainty pictures     (after mapping/predict_baselines.py)
+    python mapping/plot_maps.py labels        GEDI label cells on the same scale as the maps (needs the baseline maps for the scale)
 
 Each layer gets a Sabah-wide overview (200 m blocks; narrow fringes look wider than they are) and 3 close-ups (20 x 20 km
 at the full 10 m, the squares A, B, C with the most mangrove). Writes to the vault folder figures/maps/.
@@ -27,6 +28,7 @@ MASK = DATA_PREP / "data" / "raw" / "mask" / "sabah_mangrove_mask.tif"
 COMPOSITE = DATA_PREP / "data" / "raw" / "satellite" / "composite"
 DISTRICTS = DATA_PREP / "data" / "raw" / "boundaries" / "sabah_districts_gaul2025.geojson"
 MAPS = ROOT / "data" / "maps"
+CELLS = DATA_PREP / "data" / "processed" / "labels" / "gedi_cells.csv"
 OUT = ROOT.parent / "Project Context" / "Blue Carbon Mapping" / "figures" / "maps"
 
 BLOCK = 20                    # overview: 20 x 20 pixels = 200 m
@@ -117,12 +119,15 @@ def extent(r0, c0, h, w):
     return [t.c + c0 * t.a, t.c + (c0 + w) * t.a, t.f + (r0 + h) * t.e, t.f + r0 * t.e]
 
 
-def picture(name, title, image, box, lines, cmap=None, limits=None, label=None, areas=None):
-    """One map: image (2-D values with NaN = blank, or an RGBA array)."""
+def picture(name, title, image, box, lines, cmap=None, limits=None, label=None, areas=None, points=None):
+    """One map: image (2-D values with NaN = blank, or an RGBA array); points = (x, y, values, marker size) drawn on top."""
     wide = (box[1] - box[0]) / (box[3] - box[2])
     fig, ax = plt.subplots(figsize=(10, 10 / max(wide, 1) + 0.5), layout="constrained")
     im = ax.imshow(image, extent=box, interpolation="nearest", cmap=cmap,
                    **({"vmin": limits[0], "vmax": limits[1]} if limits else {}))
+    if points:
+        x, y, v, size = points
+        im = ax.scatter(x, y, c=v, s=size, cmap=cmap, vmin=limits[0], vmax=limits[1], marker="s", linewidths=0)
     if lines:
         ax.add_collection(LineCollection(lines, colors=LINE, linewidths=0.5))
     for letter, (r, c) in (areas or {}).items():
@@ -244,6 +249,25 @@ def colour_limits(kind):
     return float(low), float(high)
 
 
+def labels(share, areas, lines):
+    """The GEDI label cells (all 12,638: train, validation and test), coloured by their biomass on the same scale as the maps."""
+    import pandas as pd
+    cells = pd.read_csv(CELLS)
+    limits = colour_limits("agb")
+    kw = dict(cmap="viridis", limits=limits, label="GEDI label, above-ground biomass (Mg/ha)")
+    grey = lambda inside: np.dstack([np.full(inside.shape, 0.86)] * 3 + [inside.astype(float)])
+    sabah("labels_sabah", f"GEDI label cells, Sabah ({len(cells):,} cells of 25 m)", grey(np.isfinite(share)), share.shape, lines, areas,
+          points=(cells.x_utm, cells.y_utm, cells.agb_main, 5), **kw)
+    for letter, (r, c) in areas.items():
+        with rasterio.open(MASK) as ds:
+            inside = ds.read(1, window=Window(c, r, ZOOM, ZOOM)) == 1
+        x0, x1, y0, y1 = extent(r, c, ZOOM, ZOOM)
+        here = cells[cells.x_utm.between(x0, x1) & cells.y_utm.between(y0, y1)]
+        picture(f"labels_area_{letter}", f"GEDI label cells, area {letter} ({len(here):,} cells)", grey(inside),
+                (x0, x1, y0, y1), None, points=(here.x_utm, here.y_utm, here.agb_main, 9), **kw)
+        print(f"area {letter}: {len(here)} label cells", flush=True)
+
+
 def predictions(share, areas, lines):
     for kind, cmap, title, label in (("agb", "viridis", "above-ground biomass", "Above-ground biomass (Mg/ha)"),
                                      ("std", "magma_r", "uncertainty", "Standard deviation of the 5 members (Mg/ha)")):
@@ -261,8 +285,8 @@ def predictions(share, areas, lines):
 
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else ""
-    if what not in ("inputs", "predictions"):
+    if what not in ("inputs", "predictions", "labels"):
         raise SystemExit(__doc__)
     OUT.mkdir(parents=True, exist_ok=True)
     share = mask_overview()
-    (inputs if what == "inputs" else predictions)(share, zoom_areas(share), outlines())
+    {"inputs": inputs, "predictions": predictions, "labels": labels}[what](share, zoom_areas(share), outlines())
