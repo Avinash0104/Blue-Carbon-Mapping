@@ -288,3 +288,71 @@ All 25 runs (5 folds x 5 members) finished on Kaggle with the old code and names
 - Pixel versus cell check (pool cells, each predicted by the member that did not see it): RMSE 95.31 -> 94.58 (XGBoost) and 95.31 -> 95.05 (RF) when single pixels are predicted and averaged with the cell weights; mean absolute change 7.6 and 5.8 Mg/ha. Predicting single pixels with models trained on 3 x 3 averages therefore shifts predictions a little but does not worsen the error. These maps are not an accuracy check (many pixels were seen in training) and not the final map; uncertainty only shows how much the 5 members agree.
 - `mapping/plot_maps.py inputs | predictions` writes 24 PNGs to `figures/maps/`: mask (Sabah overview and close-ups A, B, C), Sentinel-2 true colour 2019-2023 (with the 200 m buffer), and RF and XGBoost biomass and uncertainty. Overviews use 200 m blocks (narrow fringes look wider); close-ups are 20 x 20 km at 10 m (the three squares with the most mangrove, at least 60 km apart). Biomass uses one shared colour scale for both models (2nd-98th percentile of the 10 m values, about 125-465 Mg/ha), uncertainty another. Title only, no subtitles. The district outlines needed the GeometryCollection districts (Tawau, Beluran, Pitas, Papar, Putatan, Kota Kinabalu, Kuala Penyu) to be drawn too; fixed in `plot_maps.py`.
 - A first attempt to draw all pictures was stopped by the system because the laptop ran low on memory; it was rerun with smaller strips (500 rows) and finished.
+
+## 2026-12-07 - UNet++ main run collected and evaluated; GEDI label pictures
+
+### UNet++ main run (output obtained)
+- The earlier "no output" was the by-hand session. The run was repeated with Save Version > Save & Run All (exit 0, 5 of 5 done, 24-32 epochs, about 64 s per epoch, 85 min in total) and its output downloaded to `Model Analysis/data/unet/kaggle_nested_main/` (`runs/` and `runs.zip`, 165 MB): the 5 main members (`best.pt`, `pred.csv`, `history.csv`, `done.json`) plus the 4 tuning folders. All runs have code `af9d00130175`, data package `5dd1d058`, lr 0.0003, lambda 0.2.
+- Collected on the laptop (`collect_runs.py --stage tune`, then `--stage main`, `--models nested_unet`): `data/tuning/nested_unet_best.json` and `_tuning.csv`; `data/predictions/nested_unet.csv`, `_oof.csv`, `_s0..s4.csv`; `data/results/timing_nested_unet_main.json`. Cross-validation RMSE 93.3 (optimistic, as stated in Project.md).
+- Evaluated with `evaluate.py` on all five models and the pairs stated in advance (each U-Net against RF, XGBoost, null and the other U-Net), then `seed_variance.py`. The files in `data/results/` were overwritten and now include UNet++.
+
+### Test results (1,896 test cells, 284 blocks, 5-member ensembles)
+| Model | R2 | RMSE [95% CI] | rel. RMSE | bias | MAE |
+|---|---|---|---|---|---|
+| Null | 0.000 | 132.6 [121.3, 143.9] | 59.5% | +0.4 | 98.9 |
+| Random Forest | 0.493 | 94.5 [83.9, 106.1] | 42.4% | +1.5 | 62.9 |
+| XGBoost | 0.496 | 94.2 [83.3, 106.1] | 42.3% | +0.7 | 62.4 |
+| Attention U-Net | 0.539 | 90.0 [79.3, 101.6] | 40.4% | -2.0 | 57.8 |
+| UNet++ | 0.524 | 91.5 [80.4, 103.5] | 41.1% | -4.5 | 58.1 |
+
+- Paired differences (same blocks, RMSE, negative favours A): UNet++ vs null -41.1 [-50.6, -32.6]; vs RF -2.9 [-4.6, -1.5]; vs XGBoost -2.7 [-4.1, -1.4]; vs attention U-Net **+1.5 [+0.6, +2.3]** (attention lower in 100% of resamples). Attention U-Net vs RF -4.4 [-6.1, -2.8], vs XGBoost -4.2 [-5.6, -2.8].
+- Seed variance (single members, test RMSE, mean +/- sd over 5 seeds): RF 94.7 +/- 0.2, XGBoost 94.7 +/- 0.1, attention U-Net 92.3 +/- 0.6 [91.5, 93.2], UNet++ 93.6 +/- 1.7 [92.3, 96.5]. Attention U-Net beats RF and XGBoost by about 5 seed sd, same order in every seed combination: a real difference. UNet++ vs RF/XGBoost is about 0.9 sd and UNet++ vs attention U-Net about 1.0 sd with the order changing: **no winner can be named among UNet++, RF and XGBoost, or between the two U-Nets**, although the ensemble comparison above favours the attention U-Net. UNet++ is the noisiest model; averaging helps it most (single member 93.6, ensemble 91.5).
+- By observed range: both U-Nets underpredict dense stands (>400 Mg/ha: bias about -150 against -308 for the null model); errors of the four models are similar in every range. UNet++ bias -2.0% of the mean (largest of the four); calibration slope 1.00.
+- Uncertainty (Spearman rho of ensemble spread vs |error|): RF +0.27, UNet++ +0.22, XGBoost +0.21, attention U-Net +0.19; error rises in every spread bin for RF and UNet++.
+- Averaged over 100 m (1 ha) squares (93 squares, small sample): RMSE UNet++ 72.9, attention 72.5, RF 78.8, XGBoost 78.1.
+- Label-noise floor: best achievable RMSE about 81 (R2 ceiling about 0.62). Random-split caveat unchanged: 72% of test cells have a training cell within 100 m.
+
+### Spatial stage for UNet++ (next, on Kaggle)
+- Attach only `mangrove-data`, `mangrove-code` and a new dataset from `kaggle_nested_main/runs.zip` (e.g. `mangrove-nested-main`). Settings: `STAGE="spatial"`, `SPEED_TEST=False`, `MODELS=["nested_unet"]`, `RESUME=True`, `HOURS=11.0`; Save Version > Save & Run All. Expect "brought 9 job folders" and "25 jobs", about 3-3.5 h; keep about 5 h of quota. Do not change `unet.yaml` or the code dataset.
+- Kaggle note: a by-hand session keeps its files only while it is alive and cannot be downloaded while running; Save & Run All runs on the server regardless of the browser and keeps its output at the end. The status and log of a running version are under Save Version > Versions, not in the editor.
+
+### GEDI label pictures
+- `mapping/plot_maps.py labels` draws the 12,638 GEDI label cells (from `gedi_cells.csv`, mean biomass of each cell) over Sabah and the close-ups A, B and C (2,224, 1,575 and 261 cells), on the grey mask with the same colour scale as the biomass maps: `figures/maps/labels_sabah.png`, `labels_area_A/B/C.png`. Markers are larger than the 25 m cells so that they can be seen.
+- Why the labels look sparse: GEDI measures along widely spaced tracks of about 25 m spots; strict filters (quality, degrade, sensitivity 0.98-1, power beams, night, inner mask 30 m, height cap); funnel 18,336 valid shots -> 12,800 shots / 12,638 cells. The cells cover roughly 0.3% of the mangrove area (hand estimate, 12,638 x 625 m2 against about 268,000 ha). The satellite inputs fill the gaps.
+
+## 2026-12-07 (later) - UNet++ spatial check (5 folds x 5 members)
+
+- Kaggle run (Save & Run All, exit 0): 25 jobs, 25 done, 0 failed, "brought 9 job folders", code `af9d00130175`, data package `5dd1d058`; about 33 s per epoch (half the main run: fewer training cells per fold), 21-29 epochs per member. Early stopping on whole-block sub-folds, so the stop RMSEs (72-132) differ a lot between members and are not scores.
+- The spatial `runs.zip` was too large to download (the weights are 35 MB each). A cell in the live session copied the 25 folders without the `*.pt` files into a small zip (done.json and pred.csv are all `collect_runs.py` reads). Weights for the maps come from the main run. Folders in `Model Analysis/data/unet/kaggle_nested_spatial/`.
+- Collected: `collect_runs.py --stage spatial --models nested_unet` -> `data/predictions_spatial/nested_unet.csv` (5 members in each of the 5 folds); timing in `data/results/timing_nested_unet_spatial.json`. Evaluated with `spatial.py evaluate` on all five models and the pairs stated in advance (files `data/results/results_spatial_*.csv` and `spatial_settings.json` overwritten).
+
+### Results (12,638 cells, each predicted by models trained at least 5 km away; 146 blocks)
+| Model | R2 | RMSE [95% CI] | bias | MAE |
+|---|---|---|---|---|
+| Null | -0.010 | 132.2 [119.0, 146.2] | -0.7 | 99.1 |
+| Random Forest | 0.438 | 98.6 [88.3, 110.9] | +0.8 | 66.8 |
+| XGBoost | 0.438 | 98.6 [88.3, 110.7] | -0.0 | 66.6 |
+| Attention U-Net | 0.464 | 96.3 [85.9, 108.1] | -5.7 | 62.8 |
+| UNet++ | 0.459 | 96.7 [86.2, 109.0] | -7.7 | 62.6 |
+
+- Paired differences (RMSE): UNet++ vs null -35.4 [-42.6, -28.7]; vs RF -1.8 [-2.9, -0.8]; vs XGBoost -1.9 [-2.9, -0.9]; vs attention U-Net +0.5 [-0.2, +1.0] (no difference). Attention U-Net vs RF -2.3 [-3.4, -1.1], vs XGBoost -2.3 [-3.3, -1.4].
+- RMSE by fold (UNet++ / attention): 117/116, 94/95, 86/86, 98/97, 85/85. Neither wins every fold.
+- Same 1,896 test cells, random split -> spatial: UNet++ 91.5 -> 95.3 (+4%), attention U-Net 90.0 -> 95.0 (+5%), RF +3%, XGBoost +3%. Ranking identical under spatial hold-out. Upper bound on the optimism of the random split (spatial models also had fewer training cells).
+- UNet++ underestimates more in unseen areas: bias -7.7 Mg/ha (-3.4% of the mean) against -5.7 for the attention U-Net.
+
+### Seed spread in the spatial check (single members over all cells; own calculation, not a script)
+- Attention U-Net members 98.7, 97.2, 98.2, 98.3, 98.3: 98.1 +/- 0.5 (reproduces the earlier figure). UNet++ members 97.8, 98.2, 100.0, 98.6, 99.4: **98.8 +/- 0.9**. Ensembles: 96.3 and 96.7.
+- UNet++ minus attention per member: -0.8, +1.0, +1.9, +0.4, +1.1 (mean +0.7): the order changes with the seed, the gap is within one member sd. **The two U-Nets cannot be separated in the spatial check**; both beat RF/XGBoost as ensembles by about 2, but a single UNet++ member (98.8) is no better than the RF/XGBoost ensembles (98.6).
+- Conclusion for RQ1 so far: both U-Nets are better than RF and XGBoost, in the random split (attention U-Net by about 5 seed sd, UNet++ within seed noise) and in the spatial check (about 2 RMSE). Neither U-Net can be named the winner; the attention U-Net has the slightly lower ensemble RMSE in both checks. The gain from the U-Nets over RF/XGBoost is small (about 2-4% RMSE) against the label noise floor (about 81).
+
+## 2026-12-07 (evening) - U-Net analysis figures
+
+- Redrew the results figures with all five models: `python evaluation/plot_results.py` -> `baseline_results.png` and `figures/results_*.png` (overall error random and spatial, error by biomass, predicted vs observed for each model including `_attention_unet` and `_nested_unet`, member spread vs error).
+- New script `Model Analysis/evaluation/plot_unets.py` (reads existing result, prediction, tuning and run files; refits nothing; code-reviewer checked it, no critical problems, three warnings fixed: histogram and hexbin ranges, a note that the bar axes start at 88/89). Writes `unets_overview.png` and 8 single pictures to `figures/unets/`:
+  - `unets_training_curves.png`: stop RMSE per epoch of the 5 main members of each U-Net (UNet++ best epochs 4-12 of 24-32).
+  - `unets_tuning.png`: the 4 tuning settings of each U-Net (attention 92.62-93.46, UNet++ 93.36-93.71; chosen settings outlined).
+  - `unets_seed_spread.png`: single members, member mean and ensemble RMSE (random split: RF, XGBoost, both U-Nets; spatial hold-out: both U-Nets; the spatial single-member values are computed in the script from the 25 spatial pred.csv files each).
+  - `unets_paired_differences.png`: paired RMSE differences with 95% block-bootstrap intervals for UNet++ vs attention U-Net, RF and XGBoost, and attention U-Net vs RF and XGBoost, random split and spatial hold-out.
+  - `unets_spatial_by_fold.png`, `unets_random_to_spatial.png`, `unets_calibration.png` (10 equal-count bins of predicted biomass; all four models close to the 1:1 line, 116-434 Mg/ha), `unets_agreement.png`.
+- Agreement of the two U-Nets on the 1,896 test cells: correlation of predictions 0.990, UNet++ lower by 2.5 Mg/ha on average (its bias is -4.5 vs -2.0); UNet++ is closer to the label in 49% of cells, so the two models make almost the same predictions. Why UNet++ has the slightly higher RMSE (+1.5) was not investigated.
+- Existing checks rerun: `check_evaluation.py` and `check_robustness.py` pass. Evaluation results (random split and spatial) are in the entries above.

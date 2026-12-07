@@ -3,14 +3,19 @@
   "null",
   "rf",
   "xgb",
-  "attention_unet"
+  "attention_unet",
+  "nested_unet"
  ],
  "pairs": [
   "rf:null",
   "xgb:rf",
   "attention_unet:null",
   "attention_unet:rf",
-  "attention_unet:xgb"
+  "attention_unet:xgb",
+  "nested_unet:null",
+  "nested_unet:rf",
+  "nested_unet:xgb",
+  "nested_unet:attention_unet"
  ],
  "seed": 42,
  "n_boot": 2000,
