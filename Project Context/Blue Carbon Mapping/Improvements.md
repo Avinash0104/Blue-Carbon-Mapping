@@ -39,3 +39,19 @@ Not worth doing: latitude/longitude inputs (memorises location; banned), more tu
 
 ## Reading Dong et al. (arXiv 2311.03067)
 Forest-wide study in Guangdong, not mangroves: RF R2 0.62 / RMSE 45.9, attention U-Net 0.66 / 43.7. Different labels, units and split, so scores are not comparable. Abstract and body values disagree; "5-fold cross-validation" is mentioned but only the best run is shown. No intervals, null model, spatial check, field validation or uncertainty validation.
+
+## C. Outlier pixels in the U-Net maps (found 2026-12-07; open, to be handled with the final map)
+**What:** a few pixels have inputs far outside the training range (for example Sentinel-1 VH of -7.1 dB, or HV/HH of -10.4 dB), and the U-Nets extrapolate: attention U-Net 106 pixels and UNet++ 427 pixels outside the label range 49.6-909.5 Mg/ha (UNet++ also 215 negative, minimum -5,819, maximum 11,131), in about two 1 km spots. RF and XGBoost cannot extrapolate and show none.
+**How much it matters (measured on the current maps):** the state-wide mean biomass changes by 0.0002% and 0.0004% if they are clipped; uncertainty (std over members) above 200 Mg/ha in 1,700 (0.006%) and 7,749 (0.03%) pixels, maximum 19,035; typical std 17 and 21. Pictures and totals are not visibly affected; district means of the uncertainty could be, if a small district holds one of the spots (not checked).
+**Not applied to the current maps.** Options for the final map:
+
+| Option | Why | Needs the model again? | Caution |
+|---|---|---|---|
+| 1. Clamp each input channel to its training range (wide percentiles of training pixels, not the raw min and max) before the network | Treats the cause: the network only sees values like those it was trained on; the standard fix for out-of-range inputs | Yes (about 20 min for both U-Nets on the laptop) | Limits from training data only; per-pixel values are noisier than the 3 x 3 cell means, so use wide percentiles; apply the same rule to all four models for fairness |
+| 2. Treat an out-of-range channel as missing (fill with the training mean, as for PALSAR gaps) | Same rule as the project's existing missing-value rule (Project.md 2.4), nothing new to explain | Yes | Only the affected channel is replaced, the rest of the pixel is kept |
+| 3. Clip the member maps to 49.6-909.5 Mg/ha before averaging | Simple, no threshold to choose; these are the only values the labels can take (height cap 33.9 m); keeps the std map bounded and removes negatives | No (post-processing of the GeoTIFFs) | Repairs the range, not the value: a clipped pixel is plausible but still wrong; a decision on negative predictions that Project.md leaves to the mapping stage, so record it there |
+| 4. Write a flag layer of the affected pixels (any channel clamped or any member outside the label range) | Keeps the fix honest: the web app and the write-up can say how many pixels and where | Needs 1 or 2 to flag inputs; the output-range flag does not | Small extra raster |
+| 5. Leave the pixels but report robust uncertainty summaries (median, percentiles) per district and mask flagged pixels in totals | Honest and cheap; avoids a few pixels dominating a mean | No | Leaves artefacts in the raster the web app shows |
+| 6. Do nothing and state it in the limitations | Impact measured as negligible for totals | No | Spikes remain in the uncertainty map and in any small-area statistic |
+
+**Suggested when the final map is made:** 1 or 2 (cause) together with 3 (safety net) and 4 (flag), applied to every model that is mapped, and Project.md updated at that point. If the models are not run again, 3 and 5 are the no-rerun route.

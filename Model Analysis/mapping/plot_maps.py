@@ -1,7 +1,7 @@
 """PNG pictures of the mangrove mask, the Sentinel-2 composite and the biomass maps, one picture per file.
 
     python mapping/plot_maps.py inputs        mask and satellite pictures          (from the Model Analysis folder)
-    python mapping/plot_maps.py predictions   biomass and uncertainty pictures     (after mapping/predict_baselines.py)
+    python mapping/plot_maps.py predictions   biomass and uncertainty pictures     (after mapping/predict_baselines.py and mapping/predict_unets.py)
     python mapping/plot_maps.py labels        GEDI label cells on the same scale as the maps (needs the baseline maps for the scale)
 
 Each layer gets a Sabah-wide overview (200 m blocks; narrow fringes look wider than they are) and 3 close-ups (20 x 20 km
@@ -38,7 +38,7 @@ STRIP = 500                   # rows read at once (a multiple of BLOCK); small, 
 RGB_MAX = 0.18                # reflectance shown as full brightness
 DPI = 270                     # enough that every array cell gets at least one picture pixel
 INK, MUTED, LINE, GREEN = "#191919", "#666666", "#9a9a9a", "#0f7b52"
-MODELS = {"rf": "Random Forest", "xgb": "XGBoost"}
+MODELS = {"rf": "Random Forest", "xgb": "XGBoost", "attention_unet": "Attention U-Net", "nested_unet": "UNet++"}
 
 
 def block_sum(a):
@@ -238,7 +238,7 @@ def inputs(share, areas, lines):
 
 
 def colour_limits(kind):
-    """2nd and 98th percentile of the 10 m values (every 50th valid pixel), both models together: one shared scale."""
+    """2nd and 98th percentile of the 10 m values (every 50th valid pixel), all four models together: one shared scale."""
     sample = []
     for m in MODELS:
         with rasterio.open(MAPS / f"{m}_{kind}.tif") as ds:
